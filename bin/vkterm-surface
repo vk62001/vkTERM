@@ -2,7 +2,9 @@
 # vkTERM — modo de cada pestaña de vkTERM.app (AppleScript de Ghostty 1.3).
 #
 #   vkterm-surface claim NONCE           activa el modo IDE en la pestaña cuyo
-#                                        título es NONCE; escribe su id
+#                                        título es NONCE; escribe su id, y
+#                                        «ID sin-atajos» si la app no tiene la
+#                                        tabla `vkterm`
 #   vkterm-surface release ID            vuelve al modo terminal
 #   vkterm-surface settle ID             vuelve al modo terminal si ninguna
 #                                        carpeta abierta usa esa pestaña
@@ -47,14 +49,28 @@ running() {
 case ${1:-} in
   claim)
     # Ghostty tarda unos milisegundos en aplicar el título.
+    #
+    # `activate_key_table` responde false si la tabla no existe (y también si
+    # ya estaba activa: por eso antes se desactivan las de esta pestaña). No
+    # existe cuando la app arrancó sin poder leer su perfil, p. ej. al abrirse
+    # sola al iniciar sesión, antes de que macOS monte el disco externo del
+    # repositorio: el IDE se abría sin ningún atajo ⌘ (ni ⌘C, ni ⌘V, ni ⌘5
+    # para ir al Shell). Se recarga la configuración, ya legible, y se
+    # reintenta; si aun así falta, bin/vkterm avisa.
     osa ${2:?nonce} <<'OSA'
 on run {nonce}
   tell application id @APP@
     repeat 40 times
       try
         set t to first terminal whose name is nonce
-        perform action "activate_key_table:vkterm" on t
-        return id of t
+        perform action "deactivate_all_key_tables" on t
+        if (perform action "activate_key_table:vkterm" on t) then return id of t
+        perform action "reload_config" on t
+        repeat 20 times
+          delay 0.1
+          if (perform action "activate_key_table:vkterm" on t) then return id of t
+        end repeat
+        return (id of t) & " sin-atajos"
       end try
       delay 0.05
     end repeat

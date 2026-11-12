@@ -222,6 +222,16 @@ if ! id=$($bin/vkterm-surface claim $nonce) || [[ -z $id ]]; then
   focus_open $project && exit 0
   open_window
 fi
+# Sin la tabla `vkterm`, el IDE no tendría ningún atajo ⌘ (bin/vkterm-surface claim).
+if [[ $id == *" sin-atajos" ]]; then
+  id=${id%% *}
+  $bin/vkterm-surface release $id || true
+  print -u2 "vkterm: vkTERM.app no tiene los atajos del IDE: no pudo leer su perfil"
+  print -u2 "        ($vkterm_home/config/ghostty/vkterm.ghostty). Comprueba que el disco esté"
+  print -u2 "        montado y que vkTERM pueda leerlo (Ajustes del Sistema › Privacidad y"
+  print -u2 "        seguridad › Archivos y carpetas), y vuelve a abrir vkTERM.app."
+  exit 1
+fi
 
 taken=0
 take_over $project || taken=$?

@@ -7,6 +7,15 @@ Los cambios de cada versión de vkTERM. El formato sigue
 
 ## Sin publicar
 
+### Corregido
+
+- **El IDE sin ningún atajo ⌘ si vkTERM.app arrancó sin poder leer su perfil**
+  (p. ej. abierta sola al iniciar sesión, antes de que macOS monte el disco
+  externo del repositorio). La tabla de atajos `vkterm` no existía: ⌘C, ⌘V y
+  ⌘1–⌘5 no hacían nada y lo escrito iba al editor en vez de al Shell.
+  `vkterm .` ahora lo detecta, recarga la configuración y reintenta; si el
+  perfil sigue sin poder leerse, avisa y no abre un IDE sin atajos.
+
 ## 0.6.0 — 2026-11-05
 
 ### Añadido
