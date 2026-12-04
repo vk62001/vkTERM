@@ -110,6 +110,9 @@ impl Keymap {
         add(ch(m | Mods::SHIFT, '['), Command::PrevTab, When::Always);
         add(ch(m, ']'), Command::FocusNext, When::Always);
         add(ch(m, '['), Command::FocusPrev, When::Always);
+        // En el IDE, ⌘⌥← ⌘⌥→ son las pestañas del editor (como en la 0.6); van antes que el foco.
+        add(code(m | Mods::ALT, Code::ArrowLeft), Command::EditorPrevTab, When::Ide);
+        add(code(m | Mods::ALT, Code::ArrowRight), Command::EditorNextTab, When::Ide);
         for (c, d) in [(Code::ArrowLeft, Dir::Left), (Code::ArrowRight, Dir::Right), (Code::ArrowUp, Dir::Up), (Code::ArrowDown, Dir::Down)] {
             add(code(m | Mods::ALT, c), Command::FocusDir(d), When::Always);
         }
@@ -153,6 +156,8 @@ impl Keymap {
         seq(ch(m, 's'), Command::ShowShortcuts);
         seq(ch(m, 'k'), Command::ClearScreen);
         seq(ch(m, 'i'), Command::ShowHover);
+        seq(ch(Mods::NONE, 'z'), Command::ZoomPane);
+        seq(ch(m, 'c'), Command::CopyHistory);
         Keymap { bindings: b, action_mods: m }
     }
 

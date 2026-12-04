@@ -115,6 +115,13 @@ pub enum Command {
     EditorGotoLine,
     EditorDocStart,
     EditorDocEnd,
+    /// ⌘⌥← / ⌘⌥→ en el IDE: pestaña anterior o siguiente del editor.
+    EditorPrevTab,
+    EditorNextTab,
+    /// ⌘K Z: el panel con el foco ocupa toda la pestaña (otra vez, vuelve).
+    ZoomPane,
+    /// ⌘K ⌘C: copiar todo el historial del terminal con el foco.
+    CopyHistory,
     GitUnstageAll,
     /// Bajar y luego subir.
     GitSync,
@@ -206,6 +213,10 @@ impl Command {
             EditorGotoLine => "Editor: ir a la línea…".into(),
             EditorDocStart => "Editor: principio del archivo".into(),
             EditorDocEnd => "Editor: fin del archivo".into(),
+            EditorPrevTab => "Editor: pestaña anterior".into(),
+            EditorNextTab => "Editor: pestaña siguiente".into(),
+            ZoomPane => "Ver: ampliar o restaurar el panel".into(),
+            CopyHistory => "Ver: copiar todo el historial del panel".into(),
             GitUnstageAll => "Git: quitar todos los cambios preparados".into(),
             GitSync => "Git: sincronizar (pull y push)".into(),
             GitFetch => "Git: traer las ramas remotas (fetch)".into(),

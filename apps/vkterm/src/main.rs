@@ -219,6 +219,8 @@ pub struct App {
     hover: Option<(PaneId, String)>,
     /// Las ventanas del sistema y la ventana del modelo que muestra cada una.
     windows: HashMap<window::Id, WinId>,
+    /// ⌘K Z: el panel que ocupa toda su pestaña.
+    zoomed: Option<PaneId>,
 }
 
 fn leak_font(name: &str) -> Font {
@@ -329,6 +331,7 @@ impl App {
             lsp_revs: HashMap::new(),
             hover: None,
             windows: HashMap::new(),
+            zoomed: None,
         };
         app.patch_menu();
         if let Some(path) = std::env::var_os("VKTERM2_SCRIPT") {
@@ -1394,6 +1397,10 @@ impl App {
                 }
                 Effect::FocusChanged { pane } => {
                     self.preedit.get_mut().clear();
+                    // El foco a otro panel deshace el ⌘K Z.
+                    if self.zoomed.is_some_and(|z| z != pane) {
+                        self.zoomed = None;
+                    }
                     if let Some(View::Editor(ed)) = self.views.get(&pane) {
                         tasks.push(iced::widget::operation::focus(ed.id.clone()));
                     }
@@ -1605,6 +1612,36 @@ impl App {
                     self.note("No hay servidor de lenguaje para este archivo");
                 }
                 Task::none()
+            }
+            Command::ZoomPane => {
+                let f = self.focused_pane();
+                self.zoomed = if self.zoomed.is_some() { None } else { f };
+                Task::none()
+            }
+            Command::CopyHistory => {
+                let Some(p) = self.focused_pane() else { return Task::none() };
+                let text = match self.views.get(&p) {
+                    Some(View::Editor(ed)) => ed.doc().map(|d| d.content.text()),
+                    _ => self.with_term(p, |t| t.with_engine(|e| e.all_text())),
+                };
+                match text.filter(|t| !t.trim().is_empty()) {
+                    Some(t) => {
+                        self.note(format!("Copiado todo el historial ({} líneas)", t.lines().count()));
+                        iced::clipboard::write(t)
+                    }
+                    None => Task::none(),
+                }
+            }
+            Command::EditorPrevTab | Command::EditorNextTab => {
+                let Some(p) = self.ide_editor_pane() else { return Task::none() };
+                if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
+                    let n = ed.docs.len();
+                    if n > 0 {
+                        ed.active = if cmd == Command::EditorNextTab { (ed.active + 1) % n } else { (ed.active + n - 1) % n };
+                    }
+                }
+                let fx = self.model.get_mut().focus_pane(p);
+                self.apply(fx)
             }
             Command::EditorGotoLine => {
                 if self.ide_editor_pane().and_then(|p| match self.views.get(&p) {
@@ -2108,7 +2145,10 @@ impl App {
 
     fn view_window(&self, current: bool) -> Element<'_, Message> {
         let ui = self.theme.ui;
-        let layout = self.model.borrow().tab().map(|t| t.layout());
+        let layout = self.model.borrow().tab().map(|t| t.layout()).map(|l| match self.zoomed {
+            Some(z) if l.contains(z) => Layout::Pane(z),
+            _ => l,
+        });
         let body: Element<'_, Message> = match layout {
             Some(l) => self.view_layout(&l, &mut Vec::new()),
             None => container(text("")).into(),
@@ -2539,6 +2579,10 @@ fn all_commands() -> Vec<Command> {
         Command::GoToDefinition,
         Command::ShowHover,
         Command::EditorGotoLine,
+        Command::EditorPrevTab,
+        Command::EditorNextTab,
+        Command::ZoomPane,
+        Command::CopyHistory,
         Command::EditorToggleComment,
         Command::EditorSelectLine,
         Command::EditorDeleteLine,

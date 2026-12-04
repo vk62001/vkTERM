@@ -79,6 +79,11 @@ pub trait TerminalEngine: Send {
         None
     }
 
+    /// Todo el texto del terminal (historial y pantalla), con las líneas partidas unidas.
+    fn all_text(&mut self) -> String {
+        String::new()
+    }
+
     /// Lo que el programa pidió copiar al portapapeles (OSC 52) desde la última vez.
     fn take_clipboard_writes(&mut self) -> Vec<String> {
         Vec::new()

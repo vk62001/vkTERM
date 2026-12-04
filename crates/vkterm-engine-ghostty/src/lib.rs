@@ -661,6 +661,27 @@ impl TerminalEngine for GhosttyEngine {
         }
     }
 
+    fn all_text(&mut self) -> String {
+        unsafe {
+            let mut f: GhosttyFormatter = ptr::null_mut();
+            if ghostty_formatter_terminal_new(ptr::null(), &mut f, self.term) != GHOSTTY_SUCCESS {
+                return String::new();
+            }
+            let unwrap = true;
+            ghostty_formatter_set(f, GHOSTTY_FORMATTER_OPT_UNWRAP, &unwrap as *const _ as *const c_void);
+            let (mut out, mut len): (*mut u8, usize) = (ptr::null_mut(), 0);
+            let text = if ghostty_formatter_format_alloc(f, ptr::null(), &mut out, &mut len) == GHOSTTY_SUCCESS && !out.is_null() {
+                let t = String::from_utf8_lossy(std::slice::from_raw_parts(out, len)).into_owned();
+                ghostty_free(ptr::null(), out, len);
+                t
+            } else {
+                String::new()
+            };
+            ghostty_formatter_free(f);
+            text
+        }
+    }
+
     fn take_clipboard_writes(&mut self) -> Vec<String> {
         std::mem::take(&mut self.shared.clipboard)
     }
@@ -774,6 +795,18 @@ mod tests {
         e.take_responses(&mut r);
         assert!(r.is_empty(), "no se contesta con el portapapeles: {r:?}");
         assert!(e.take_clipboard_writes().is_empty());
+    }
+
+    #[test]
+    fn todo_el_texto_con_el_historial() {
+        let mut e = GhosttyEngine::new(10, 3, 100);
+        for i in 0..8 {
+            e.feed(format!("linea {i}\r\n").as_bytes());
+        }
+        e.feed(b"0123456789abc");
+        let t = e.all_text();
+        assert!(t.starts_with("linea 0\nlinea 1"), "{t:?}");
+        assert!(t.trim_end().ends_with("0123456789abc"), "la línea partida va unida: {t:?}");
     }
 
     #[test]

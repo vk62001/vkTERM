@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use iced::widget::text_editor::{Action, Content, Cursor, Edit, Position};
+use iced::widget::text_editor::{Action, Content, Cursor, Edit, Motion, Position};
 
 /// Tamaño máximo que se abre (los archivos grandes se abren mejor en un terminal).
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
@@ -26,6 +26,61 @@ pub fn place(content: &mut Content, cursor: Cursor) {
     let position = fit(cursor.position);
     let selection = Some(cursor.selection.map_or(position, fit));
     content.move_to(Cursor { position, selection });
+}
+
+const PAIRS: [(char, char); 6] = [('(', ')'), ('[', ']'), ('{', '}'), ('"', '"'), ('\'', '\''), ('`', '`')];
+
+/// Brackets y comillas como en VS Code: al abrir se añade el cierre, con selección se
+/// envuelve, al escribir el cierre que ya está se salta y ⌫ entre la pareja borra las dos.
+fn pairs(content: &Content, action: Action) -> Vec<Action> {
+    let c = content.cursor();
+    let line = content.line(c.position.line).map(|l| l.text.into_owned()).unwrap_or_default();
+    let col = c.position.column.min(line.len());
+    let before = line[..col].chars().next_back();
+    let after = line[col..].chars().next();
+    let selected = content.selection().filter(|s| !s.is_empty() && c.selection.is_some_and(|a| a != c.position));
+    match action {
+        Action::Edit(Edit::Insert(ch)) => {
+            if let Some(&(open, close)) = PAIRS.iter().find(|(o, _)| *o == ch) {
+                if let Some(sel) = selected {
+                    return vec![Action::Edit(Edit::Paste(std::sync::Arc::new(format!("{open}{sel}{close}"))))];
+                }
+                if open == close && after == Some(close) {
+                    return vec![Action::Move(Motion::Right)];
+                }
+                let free_after = after.is_none_or(|a| a.is_whitespace() || PAIRS.iter().any(|(_, c)| *c == a) || a == ',' || a == ';');
+                // Una comilla detrás de una letra es un apóstrofo (don't), no una cadena.
+                let quote_ok = open != close || before.is_none_or(|b| !b.is_alphanumeric());
+                if free_after && quote_ok {
+                    return vec![Action::Edit(Edit::Insert(open)), Action::Edit(Edit::Insert(close)), Action::Move(Motion::Left)];
+                }
+            } else if PAIRS.iter().any(|(_, c)| *c == ch) && after == Some(ch) && selected.is_none() {
+                return vec![Action::Move(Motion::Right)];
+            }
+            vec![action]
+        }
+        // Enter conserva la sangría; entre una pareja abre un bloque sangrado.
+        Action::Edit(Edit::Enter) if selected.is_none() => {
+            let indent: String = line.chars().take_while(|c| *c == ' ' || *c == '\t').collect();
+            let unit = if indent.contains('\t') { "\t" } else { "    " };
+            match (before, after) {
+                (Some(b), Some(a)) if b != a && PAIRS.contains(&(b, a)) => vec![
+                    Action::Edit(Edit::Paste(std::sync::Arc::new(format!("\n{indent}{unit}\n{indent}")))),
+                    Action::Move(Motion::Up),
+                    Action::Move(Motion::End),
+                ],
+                _ if indent.is_empty() => vec![action],
+                _ => vec![Action::Edit(Edit::Paste(std::sync::Arc::new(format!("\n{indent}"))))],
+            }
+        }
+        Action::Edit(Edit::Backspace) if selected.is_none() => {
+            match (before, after) {
+                (Some(b), Some(a)) if PAIRS.contains(&(b, a)) => vec![Action::Edit(Edit::Delete), Action::Edit(Edit::Backspace)],
+                _ => vec![action],
+            }
+        }
+        _ => vec![action],
+    }
 }
 
 pub struct Doc {
@@ -120,7 +175,9 @@ impl Editor {
             }
             d.last_edit = Some(now);
             d.redo.clear();
-            d.content.perform(action);
+            for a in pairs(&d.content, action) {
+                d.content.perform(a);
+            }
             d.rev += 1;
             d.dirty = d.content.text() != d.saved;
         } else {
@@ -410,6 +467,41 @@ mod tests {
         let (mut p, dir) = editor_con("x = 1\n", "a.py");
         p.toggle_comment();
         assert_eq!(text(&p), "# x = 1\n");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn brackets_y_comillas() {
+        let (mut e, dir) = editor_con("\n", "b.rs");
+        at(&mut e, 0, 0, None);
+        for c in "f(".chars() {
+            e.perform(Action::Edit(Edit::Insert(c)));
+        }
+        assert_eq!(text(&e), "f()\n");
+        e.perform(Action::Edit(Edit::Insert('"')));
+        e.perform(Action::Edit(Edit::Insert('a')));
+        e.perform(Action::Edit(Edit::Insert('"')));
+        e.perform(Action::Edit(Edit::Insert(')')));
+        assert_eq!(text(&e), "f(\"a\")\n", "el cierre que ya está se salta");
+        e.perform(Action::Edit(Edit::Insert(' ')));
+        e.perform(Action::Edit(Edit::Insert('[')));
+        e.perform(Action::Edit(Edit::Backspace));
+        assert_eq!(text(&e), "f(\"a\") \n", "⌫ entre la pareja borra las dos");
+        e.perform(Action::Edit(Edit::Insert('x')));
+        e.perform(Action::Edit(Edit::Insert('\'')));
+        assert_eq!(text(&e), "f(\"a\") x'\n", "apóstrofo tras una letra");
+        at(&mut e, 0, 8, Some((0, 7)));
+        e.perform(Action::Edit(Edit::Insert('[')));
+        assert_eq!(text(&e), "f(\"a\") [x]'\n", "con selección, la envuelve");
+        // Enter: sangría y bloque.
+        let (mut e2, dir2) = editor_con("    fn a() {}\n", "c.rs");
+        at(&mut e2, 0, 12, None);
+        e2.perform(Action::Edit(Edit::Enter));
+        e2.perform(Action::Edit(Edit::Insert('x')));
+        assert_eq!(text(&e2), "    fn a() {\n        x\n    }\n");
+        e2.perform(Action::Edit(Edit::Enter));
+        assert_eq!(text(&e2), "    fn a() {\n        x\n        \n    }\n");
+        let _ = std::fs::remove_dir_all(dir2);
         let _ = std::fs::remove_dir_all(dir);
     }
 
