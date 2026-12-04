@@ -1,0 +1,272 @@
+{
+  "grabaciones": [
+    {
+      "args": [
+        "-u",
+        "NONE",
+        "-N",
+        "-i",
+        "NONE",
+        "-n",
+        "/var/folders/pp/rdnsclmj2gz86n7hv3rzmvlw0000gn/T/vkterm-captura-97348/muestra.txt"
+      ],
+      "bytes": 15363,
+      "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 2.043208ms }",
+      "cols": 100,
+      "duracion_s": 5.454736917,
+      "entradas": [
+        {
+          "bytes": "30G",
+          "pausa_ms": 1500
+        },
+        {
+          "bytes": "ihola ñandú 中文 😀 ESC",
+          "pausa_ms": 500
+        },
+        {
+          "bytes": ":set number^M",
+          "pausa_ms": 500
+        },
+        {
+          "bytes": ":vsplit^M",
+          "pausa_ms": 500
+        },
+        {
+          "bytes": "^Wl:set list^M",
+          "pausa_ms": 700
+        },
+        {
+          "bytes": ":qa!^M",
+          "pausa_ms": 700
+        }
+      ],
+      "grabado": "SystemTime { tv_sec: 1795383327, tv_nsec: 470397000 }",
+      "home_aislado": true,
+      "nombre": "vim",
+      "programa": "/usr/bin/vim",
+      "puntos_de_control": [
+        4408,
+        4636,
+        4911,
+        9636,
+        14484,
+        15247,
+        15363
+      ],
+      "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+      "respuestas_del_terminal": [
+        "ESC[2;2R",
+        "ESC[3;1R",
+        "ESC[>0;2600;1c",
+        "ESC[?12;2$y"
+      ],
+      "rows": 30
+    },
+    {
+      "args": [
+        "/var/folders/pp/rdnsclmj2gz86n7hv3rzmvlw0000gn/T/vkterm-captura-97348/muestra.txt"
+      ],
+      "bytes": 16899,
+      "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 1.628041ms }",
+      "cols": 100,
+      "duracion_s": 3.433795875,
+      "entradas": [
+        {
+          "bytes": " ",
+          "pausa_ms": 800
+        },
+        {
+          "bytes": "/ñandú^M",
+          "pausa_ms": 400
+        },
+        {
+          "bytes": "G",
+          "pausa_ms": 400
+        },
+        {
+          "bytes": "g",
+          "pausa_ms": 400
+        },
+        {
+          "bytes": "q",
+          "pausa_ms": 400
+        }
+      ],
+      "grabado": "SystemTime { tv_sec: 1795383330, tv_nsec: 910571000 }",
+      "home_aislado": true,
+      "nombre": "less",
+      "programa": "/usr/bin/less",
+      "puntos_de_control": [
+        2639,
+        5170,
+        11104,
+        13925,
+        16880,
+        16899
+      ],
+      "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+      "respuestas_del_terminal": [],
+      "rows": 30
+    },
+    {
+      "args": [
+        "ls"
+      ],
+      "bytes": 5735,
+      "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 1.123208ms }",
+      "cols": 100,
+      "duracion_s": 4.035409958,
+      "entradas": [
+        {
+          "bytes": " ",
+          "pausa_ms": 2000
+        },
+        {
+          "bytes": " ",
+          "pausa_ms": 500
+        },
+        {
+          "bytes": "q",
+          "pausa_ms": 500
+        }
+      ],
+      "grabado": "SystemTime { tv_sec: 1795383334, tv_nsec: 948900000 }",
+      "home_aislado": true,
+      "nombre": "man",
+      "programa": "/usr/bin/man",
+      "puntos_de_control": [
+        1793,
+        3929,
+        5716,
+        5735
+      ],
+      "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+      "respuestas_del_terminal": [],
+      "rows": 30
+    },
+    {
+      "args": [
+        "--clean",
+        "-n",
+        "/var/folders/pp/rdnsclmj2gz86n7hv3rzmvlw0000gn/T/vkterm-captura-97348/muestra.txt"
+      ],
+      "bytes": 28716,
+      "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 2.737125ms }",
+      "cols": 100,
+      "duracion_s": 5.247019334,
+      "entradas": [
+        {
+          "bytes": "30G",
+          "pausa_ms": 2000
+        },
+        {
+          "bytes": "ihola ñandú 中文 😀 ESC",
+          "pausa_ms": 500
+        },
+        {
+          "bytes": ":set number^M",
+          "pausa_ms": 500
+        },
+        {
+          "bytes": ":vsplit^M",
+          "pausa_ms": 500
+        },
+        {
+          "bytes": ":qa!^M",
+          "pausa_ms": 700
+        }
+      ],
+      "grabado": "SystemTime { tv_sec: 1795383340, tv_nsec: 204738000 }",
+      "home_aislado": true,
+      "nombre": "nvim",
+      "programa": "/opt/homebrew/bin/nvim",
+      "puntos_de_control": [
+        12210,
+        12668,
+        13250,
+        19914,
+        28462,
+        28716
+      ],
+      "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+      "respuestas_del_terminal": [
+        "ESC[?69;0$yESC[?2026;2$yESC[?2027;0$yESC[?2031;0$yESC[?2048;0$yESC[?0uESC[?6cESC[0n",
+        "ESC[0n",
+        "ESC[?6c",
+        "ESC[?6c"
+      ],
+      "rows": 30
+    },
+    {
+      "args": [],
+      "bytes": 5515,
+      "cierre": "TerminateReport { initial: [97470], killed: [], survivors: [], elapsed: 207.998125ms }",
+      "cols": 100,
+      "duracion_s": 9.237296208,
+      "entradas": [
+        {
+          "bytes": "ESC[B",
+          "pausa_ms": 6000
+        },
+        {
+          "bytes": "^C",
+          "pausa_ms": 1500
+        },
+        {
+          "bytes": "^C",
+          "pausa_ms": 500
+        }
+      ],
+      "grabado": "SystemTime { tv_sec: 1795383349, tv_nsec: 446320000 }",
+      "home_aislado": true,
+      "nombre": "claude",
+      "programa": "/opt/homebrew/bin/claude",
+      "puntos_de_control": [
+        3105,
+        5184,
+        5280,
+        5382
+      ],
+      "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+      "respuestas_del_terminal": [
+        "ESC[?0u",
+        "ESC[?6c"
+      ],
+      "rows": 30
+    },
+    {
+      "args": [],
+      "bytes": 377,
+      "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 3.170084ms }",
+      "cols": 100,
+      "duracion_s": 9.042020875,
+      "entradas": [
+        {
+          "bytes": "ESC[B",
+          "pausa_ms": 6000
+        },
+        {
+          "bytes": "^C",
+          "pausa_ms": 1500
+        },
+        {
+          "bytes": "^C",
+          "pausa_ms": 500
+        }
+      ],
+      "grabado": "SystemTime { tv_sec: 1795383358, tv_nsec: 492464000 }",
+      "home_aislado": true,
+      "nombre": "codex",
+      "programa": "~/.local/bin/codex",
+      "puntos_de_control": [
+        377,
+        377,
+        377,
+        377
+      ],
+      "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+      "respuestas_del_terminal": [],
+      "rows": 30
+    }
+  ]
+}

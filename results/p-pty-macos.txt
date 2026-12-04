@@ -1,0 +1,12 @@
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test p1_dos_pty_independientes ... P1 A=/dev/ttys017 pid 94234 | B=/dev/ttys019 pid 94235
+test p2_redimensionado_stty_size ... P2 20 tamaños comprobados con stty size
+test p3_ctrl_c_interrumpe ... P3 ⌃C → SIGINT en 7.617625ms
+test p3_ctrl_d_termina_cat ... P3 ⌃D → cat sale con ExitStatus(unix_wait_status(0)) en 7.526875ms
+test p3_ctrl_z_suspende ... P3 ⌃Z → sleep 94312 en estado T; cierre TerminateReport { initial: [94312, 94311], killed: [], survivors: [], elapsed: 27.321708ms }
+test p4_eof_y_codigo_de_salida ... P4 EOF 250ns tras la salida; código Some(7)
+test p5_salida_masiva_sin_bloquear_el_otro_panel ... P5 100 MiB en 3.31 s (32 MB/s); eco en el otro PTY: n=200 p50=7.509292ms p95=7.516708ms p99=7.526625ms max=7.536708ms
+test p6_cierre_con_hup_y_con_trap ... P6 normal: 3 procesos, cierre en 24.811667ms sin SIGKILL
+P6 con trap '' HUP: 3 procesos, SIGKILL a [94343, 94342, 94341], cierre en 1.019859458s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.79s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

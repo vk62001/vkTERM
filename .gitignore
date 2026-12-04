@@ -1,18 +1,5 @@
-# Estado local de vkTERM (bin/vkterm): tema elegido con ⌘K ⌘T y datos de
-# Micro (MICRO_CONFIG_HOME apunta a config/local/micro)
-/config/local/
-
-# Estado que Micro guardaba en config/micro hasta que pasó a config/local
-/config/micro/backups/
-/config/micro/buffers/
-/config/micro/plug/
-
-# Futuros plugins Rust/WASM
-/plugins/**/target/
-*.wasm
-
-# DMG de scripts/build-dmg.sh
+/target
+/third_party/libghostty-vt/*/extracted
+/third_party/libghostty-vt/*/*.zip
+/results/tmp
 /dist/
-
-__pycache__/
-.DS_Store

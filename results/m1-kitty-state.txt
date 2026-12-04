@@ -1,0 +1,2 @@
+[M1 estado] alacritty  10/11 pasos; respuesta a CSI ? u: ESC[?0u
+[M1 estado] ghostty    11/11 pasos; respuesta a CSI ? u: ESC[?0u

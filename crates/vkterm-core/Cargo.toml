@@ -1,0 +1,10 @@
+[package]
+name = "vkterm-core"
+description = "Autoridad única de la prueba: foco, mapa de teclas, ratón, selección y pegado, sin E/S"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+vkterm-term.workspace = true

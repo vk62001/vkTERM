@@ -1,0 +1,4 @@
+activación                             tras activar          tras RIS (ESC c)      tras CSI ? 2027 l     tras DECSTR (CSI ! p) 
+CSI ? 2027 h                           activado              desactivado           desactivado           desactivado           
+OPT_MODE (valor actual)                activado              desactivado           desactivado           desactivado           
+OPT_MODE_DEFAULT (valor tras reset)    activado              activado              desactivado           desactivado           

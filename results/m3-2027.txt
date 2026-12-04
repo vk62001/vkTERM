@@ -1,0 +1,28 @@
+[M3 2027] alacritty  5/12 pasos como se esperaba
+    inicialización (motor recién creado)             DECRQM ESC[?2027;0$y      avance 4  -
+    activación explícita CSI ? 2027 h                DECRQM ESC[?2027;0$y      avance 4  NO
+    entrar en la pantalla alternativa CSI ? 1049 h   DECRQM ESC[?2027;0$y      avance 4  NO
+    salir de la pantalla alternativa CSI ? 1049 l    DECRQM ESC[?2027;0$y      avance 4  NO
+    reset completo RIS (ESC c)                       DECRQM ESC[?2027;0$y      avance 4  ok
+    reactivar                                        DECRQM ESC[?2027;0$y      avance 4  NO
+    reset suave DECSTR (CSI ! p)                     DECRQM ESC[?2027;0$y      avance 4  ok
+    reactivar                                        DECRQM ESC[?2027;0$y      avance 4  NO
+    guardar el modo XTSAVE (CSI ? 2027 s)            DECRQM ESC[?2027;0$y      avance 4  NO
+    desactivación explícita CSI ? 2027 l             DECRQM ESC[?2027;0$y      avance 4  ok
+    restaurar el modo XTRESTORE (CSI ? 2027 r)       DECRQM ESC[?2027;0$y      avance 4  NO
+    desactivar dentro de la alternativa              DECRQM ESC[?2027;0$y      avance 4  ok
+    salir de la alternativa tras desactivar dentro   DECRQM ESC[?2027;0$y      avance 4  ok
+[M3 2027] ghostty    11/12 pasos como se esperaba
+    inicialización (motor recién creado)             DECRQM ESC[?2027;2$y      avance 4  -
+    activación explícita CSI ? 2027 h                DECRQM ESC[?2027;1$y      avance 2  ok
+    entrar en la pantalla alternativa CSI ? 1049 h   DECRQM ESC[?2027;1$y      avance 2  ok
+    salir de la pantalla alternativa CSI ? 1049 l    DECRQM ESC[?2027;1$y      avance 2  ok
+    reset completo RIS (ESC c)                       DECRQM ESC[?2027;2$y      avance 4  ok
+    reactivar                                        DECRQM ESC[?2027;1$y      avance 2  ok
+    reset suave DECSTR (CSI ! p)                     DECRQM ESC[?2027;1$y      avance 2  NO
+    reactivar                                        DECRQM ESC[?2027;1$y      avance 2  ok
+    guardar el modo XTSAVE (CSI ? 2027 s)            DECRQM ESC[?2027;1$y      avance 2  ok
+    desactivación explícita CSI ? 2027 l             DECRQM ESC[?2027;2$y      avance 4  ok
+    restaurar el modo XTRESTORE (CSI ? 2027 r)       DECRQM ESC[?2027;1$y      avance 2  ok
+    desactivar dentro de la alternativa              DECRQM ESC[?2027;2$y      avance 4  ok
+    salir de la alternativa tras desactivar dentro   DECRQM ESC[?2027;2$y      avance 4  ok

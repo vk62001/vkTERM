@@ -1,0 +1,21 @@
+[package]
+name = "vkterm-pty"
+description = "PTY propio: Unix con rustix (una sesión por panel); Windows con ConPTY + Job Object"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.6", features = ["pty", "termios", "process", "fs", "std"] }
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_JobObjects",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+] }

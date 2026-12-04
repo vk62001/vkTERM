@@ -1,0 +1,301 @@
+{
+  "estado_2027": {
+    "alacritty": {
+      "comprobados": 12,
+      "cumplen": 5,
+      "pasos": [
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": null,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": null,
+          "fuente": "la especificación no fija el valor inicial",
+          "paso": "inicialización (motor recién creado)"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": false,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": true,
+          "fuente": "Mode Switching",
+          "paso": "activación explícita CSI ? 2027 h"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": false,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": true,
+          "fuente": "sin regla en la especificación; los modos DEC son globales",
+          "paso": "entrar en la pantalla alternativa CSI ? 1049 h"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": false,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": true,
+          "fuente": "ídem",
+          "paso": "salir de la pantalla alternativa CSI ? 1049 l"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": true,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": false,
+          "fuente": "Terminal Reset: «hard reset (RIS) will reset the mode»",
+          "paso": "reset completo RIS (ESC c)"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": false,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": true,
+          "fuente": "Mode Switching",
+          "paso": "reactivar"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": true,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": false,
+          "fuente": "Terminal Reset: «Soft reset (DECSTR) … will reset the mode»",
+          "paso": "reset suave DECSTR (CSI ! p)"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": false,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": true,
+          "fuente": "Mode Switching",
+          "paso": "reactivar"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": false,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": true,
+          "fuente": "xterm: guardar no cambia el modo",
+          "paso": "guardar el modo XTSAVE (CSI ? 2027 s)"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": true,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": false,
+          "fuente": "Mode Switching",
+          "paso": "desactivación explícita CSI ? 2027 l"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": false,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": true,
+          "fuente": "xterm: vuelve el valor guardado (activado)",
+          "paso": "restaurar el modo XTRESTORE (CSI ? 2027 r)"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": true,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": false,
+          "fuente": "Mode Switching",
+          "paso": "desactivar dentro de la alternativa"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": true,
+          "decrqm": "ESC[?2027;0$y",
+          "decrqm_ps": 0,
+          "esperado_agrupa": false,
+          "fuente": "los modos DEC son globales: sigue desactivado",
+          "paso": "salir de la alternativa tras desactivar dentro"
+        }
+      ]
+    },
+    "ghostty": {
+      "comprobados": 12,
+      "cumplen": 11,
+      "pasos": [
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": null,
+          "decrqm": "ESC[?2027;2$y",
+          "decrqm_ps": 2,
+          "esperado_agrupa": null,
+          "fuente": "la especificación no fija el valor inicial",
+          "paso": "inicialización (motor recién creado)"
+        },
+        {
+          "agrupa": true,
+          "avance_👍🏽": 2,
+          "cumple": true,
+          "decrqm": "ESC[?2027;1$y",
+          "decrqm_ps": 1,
+          "esperado_agrupa": true,
+          "fuente": "Mode Switching",
+          "paso": "activación explícita CSI ? 2027 h"
+        },
+        {
+          "agrupa": true,
+          "avance_👍🏽": 2,
+          "cumple": true,
+          "decrqm": "ESC[?2027;1$y",
+          "decrqm_ps": 1,
+          "esperado_agrupa": true,
+          "fuente": "sin regla en la especificación; los modos DEC son globales",
+          "paso": "entrar en la pantalla alternativa CSI ? 1049 h"
+        },
+        {
+          "agrupa": true,
+          "avance_👍🏽": 2,
+          "cumple": true,
+          "decrqm": "ESC[?2027;1$y",
+          "decrqm_ps": 1,
+          "esperado_agrupa": true,
+          "fuente": "ídem",
+          "paso": "salir de la pantalla alternativa CSI ? 1049 l"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": true,
+          "decrqm": "ESC[?2027;2$y",
+          "decrqm_ps": 2,
+          "esperado_agrupa": false,
+          "fuente": "Terminal Reset: «hard reset (RIS) will reset the mode»",
+          "paso": "reset completo RIS (ESC c)"
+        },
+        {
+          "agrupa": true,
+          "avance_👍🏽": 2,
+          "cumple": true,
+          "decrqm": "ESC[?2027;1$y",
+          "decrqm_ps": 1,
+          "esperado_agrupa": true,
+          "fuente": "Mode Switching",
+          "paso": "reactivar"
+        },
+        {
+          "agrupa": true,
+          "avance_👍🏽": 2,
+          "cumple": false,
+          "decrqm": "ESC[?2027;1$y",
+          "decrqm_ps": 1,
+          "esperado_agrupa": false,
+          "fuente": "Terminal Reset: «Soft reset (DECSTR) … will reset the mode»",
+          "paso": "reset suave DECSTR (CSI ! p)"
+        },
+        {
+          "agrupa": true,
+          "avance_👍🏽": 2,
+          "cumple": true,
+          "decrqm": "ESC[?2027;1$y",
+          "decrqm_ps": 1,
+          "esperado_agrupa": true,
+          "fuente": "Mode Switching",
+          "paso": "reactivar"
+        },
+        {
+          "agrupa": true,
+          "avance_👍🏽": 2,
+          "cumple": true,
+          "decrqm": "ESC[?2027;1$y",
+          "decrqm_ps": 1,
+          "esperado_agrupa": true,
+          "fuente": "xterm: guardar no cambia el modo",
+          "paso": "guardar el modo XTSAVE (CSI ? 2027 s)"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": true,
+          "decrqm": "ESC[?2027;2$y",
+          "decrqm_ps": 2,
+          "esperado_agrupa": false,
+          "fuente": "Mode Switching",
+          "paso": "desactivación explícita CSI ? 2027 l"
+        },
+        {
+          "agrupa": true,
+          "avance_👍🏽": 2,
+          "cumple": true,
+          "decrqm": "ESC[?2027;1$y",
+          "decrqm_ps": 1,
+          "esperado_agrupa": true,
+          "fuente": "xterm: vuelve el valor guardado (activado)",
+          "paso": "restaurar el modo XTRESTORE (CSI ? 2027 r)"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": true,
+          "decrqm": "ESC[?2027;2$y",
+          "decrqm_ps": 2,
+          "esperado_agrupa": false,
+          "fuente": "Mode Switching",
+          "paso": "desactivar dentro de la alternativa"
+        },
+        {
+          "agrupa": false,
+          "avance_👍🏽": 4,
+          "cumple": true,
+          "decrqm": "ESC[?2027;2$y",
+          "decrqm_ps": 2,
+          "esperado_agrupa": false,
+          "fuente": "los modos DEC son globales: sigue desactivado",
+          "paso": "salir de la alternativa tras desactivar dentro"
+        }
+      ]
+    }
+  },
+  "grafema_que_falla": {
+    "alacritty": {
+      "ancho_celda": 2,
+      "avance_cursor": 2
+    },
+    "alacritty+2027": {
+      "ancho_celda": 2,
+      "avance_cursor": 2
+    },
+    "codepoints": "U+1F600 U+FE0E",
+    "funcion_comun": 2,
+    "ghostty": {
+      "ancho_celda": 2,
+      "avance_cursor": 2
+    },
+    "ghostty+2027": {
+      "ancho_celda": 2,
+      "avance_cursor": 2
+    },
+    "grafema": "😀︎",
+    "unicode_width_str": 2,
+    "utf8": "f0 9f 98 80 ef b8 8e"
+  },
+  "medida": "M3 cierre: grafema discrepante y estado de DECSET 2027",
+  "nota_decrqm": "Respuesta CSI ? 2027 ; Ps $ y: Ps 1 activado, 2 desactivado, 0 no reconocido, 3/4 fijo"
+}

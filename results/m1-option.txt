@@ -1,0 +1,19 @@
+[⌥] libghostty-vt OPTION_AS_ALT=FALSE
+       28  control: ⌥ llega como Alt
+        2  control: ⌥ se pierde
+       20  texto: llega
+       10  texto: llega (16 sin 8: sin definir en la especificación)
+       20  texto: llega (texto asociado)
+       10  texto: sin texto por especificación (bandera 8 sin la 16)
+[⌥] libghostty-vt OPTION_AS_ALT=TRUE
+       30  control: ⌥ llega como Alt
+       20  texto: llega
+       10  texto: llega (16 sin 8: sin definir en la especificación)
+       20  texto: se pierde
+       10  texto: sin texto por especificación (bandera 8 sin la 16)
+[⌥] propio
+       30  control: ⌥ llega como Alt
+       20  texto: llega
+       10  texto: llega (16 sin 8: sin definir en la especificación)
+       20  texto: llega (texto asociado)
+       10  texto: sin texto por especificación (bandera 8 sin la 16)

@@ -1,0 +1,603 @@
+{
+  "medida": "M2 reproducción de grabaciones",
+  "motores": [
+    "alacritty",
+    "ghostty"
+  ],
+  "resultado": [
+    {
+      "bytes": 5515,
+      "captura": "claude",
+      "puntos": [
+        {
+          "byte": 3105,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 15, visible: false }",
+            "CursorState { col: 1, row: 15, visible: false }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 0
+        },
+        {
+          "byte": 5184,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 16, visible: false }",
+            "CursorState { col: 1, row: 16, visible: false }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 1
+        },
+        {
+          "byte": 5280,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 13, visible: false }",
+            "CursorState { col: 1, row: 13, visible: false }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 2
+        },
+        {
+          "byte": 5382,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 13, visible: true }",
+            "CursorState { col: 1, row: 13, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 3
+        }
+      ]
+    },
+    {
+      "bytes": 1893,
+      "captura": "codex",
+      "puntos": [
+        {
+          "byte": 1474,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 29, visible: false }",
+            "CursorState { col: 1, row: 29, visible: false }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 0
+        },
+        {
+          "byte": 1726,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 53, row: 8, visible: false }",
+            "CursorState { col: 53, row: 8, visible: false }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 1
+        },
+        {
+          "byte": 1893,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 0, visible: true }",
+            "CursorState { col: 0, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 2
+        },
+        {
+          "byte": 1893,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 0, visible: true }",
+            "CursorState { col: 0, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 3
+        }
+      ]
+    },
+    {
+      "bytes": 16899,
+      "captura": "less",
+      "puntos": [
+        {
+          "byte": 2639,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 81, row: 29, visible: true }",
+            "CursorState { col: 81, row: 29, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 0
+        },
+        {
+          "byte": 5170,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 29, visible: true }",
+            "CursorState { col: 1, row: 29, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 1
+        },
+        {
+          "byte": 11104,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 29, visible: true }",
+            "CursorState { col: 1, row: 29, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 2
+        },
+        {
+          "byte": 13925,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 5, row: 29, visible: true }",
+            "CursorState { col: 5, row: 29, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 3
+        },
+        {
+          "byte": 16880,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 29, visible: true }",
+            "CursorState { col: 1, row: 29, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 4
+        },
+        {
+          "byte": 16899,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 0, visible: true }",
+            "CursorState { col: 0, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 5
+        }
+      ]
+    },
+    {
+      "bytes": 5735,
+      "captura": "man",
+      "puntos": [
+        {
+          "byte": 1793,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 29, visible: true }",
+            "CursorState { col: 1, row: 29, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 0
+        },
+        {
+          "byte": 3929,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 29, visible: true }",
+            "CursorState { col: 1, row: 29, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 1
+        },
+        {
+          "byte": 5716,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 29, visible: true }",
+            "CursorState { col: 1, row: 29, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 2
+        },
+        {
+          "byte": 5735,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 0, visible: true }",
+            "CursorState { col: 0, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 3
+        }
+      ]
+    },
+    {
+      "bytes": 28716,
+      "captura": "nvim",
+      "puntos": [
+        {
+          "byte": 12210,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 0, visible: true }",
+            "CursorState { col: 0, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 0
+        },
+        {
+          "byte": 12668,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 27, visible: true }",
+            "CursorState { col: 0, row: 27, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 1
+        },
+        {
+          "byte": 13250,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 18, row: 27, visible: true }",
+            "CursorState { col: 18, row: 27, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 2
+        },
+        {
+          "byte": 19914,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 22, row: 27, visible: true }",
+            "CursorState { col: 22, row: 27, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 3
+        },
+        {
+          "byte": 28462,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 22, row: 14, visible: true }",
+            "CursorState { col: 22, row: 14, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 4
+        },
+        {
+          "byte": 28716,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 0, visible: true }",
+            "CursorState { col: 0, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 5
+        }
+      ]
+    },
+    {
+      "bytes": 1536,
+      "captura": "sintetico",
+      "puntos": [
+        {
+          "byte": 37,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 9, visible: true }",
+            "CursorState { col: 0, row: 9, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 0
+        },
+        {
+          "byte": 348,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 0, visible: true }",
+            "CursorState { col: 0, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 1
+        },
+        {
+          "byte": 416,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 19, row: 0, visible: true }",
+            "CursorState { col: 19, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 2
+        },
+        {
+          "byte": 633,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 1, row: 3, visible: true }",
+            "CursorState { col: 1, row: 3, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 3
+        },
+        {
+          "byte": 681,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 2, visible: true }",
+            "CursorState { col: 0, row: 2, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 4
+        },
+        {
+          "byte": 730,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 6, row: 0, visible: true }",
+            "CursorState { col: 6, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 5
+        },
+        {
+          "byte": 945,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 36, row: 1, visible: true }",
+            "CursorState { col: 36, row: 1, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 6
+        },
+        {
+          "byte": 1005,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 16, row: 0, visible: true }",
+            "CursorState { col: 16, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 7
+        },
+        {
+          "byte": 1033,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 4, row: 0, visible: true }",
+            "CursorState { col: 4, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 8
+        },
+        {
+          "byte": 1277,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 5, row: 2, visible: true }",
+            "CursorState { col: 5, row: 2, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 9
+        },
+        {
+          "byte": 1312,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 42, row: 5, visible: true }",
+            "CursorState { col: 42, row: 5, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 10
+        },
+        {
+          "byte": 1379,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 5,
+          "cursor": [
+            "CursorState { col: 24, row: 0, visible: true }",
+            "CursorState { col: 26, row: 0, visible: true }"
+          ],
+          "cursor_igual": false,
+          "filas": [],
+          "punto": 11
+        },
+        {
+          "byte": 1426,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 6, row: 2, visible: true }",
+            "CursorState { col: 6, row: 2, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 12
+        },
+        {
+          "byte": 1467,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 12, row: 2, visible: true }",
+            "CursorState { col: 12, row: 2, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 13
+        },
+        {
+          "byte": 1536,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 6, row: 0, visible: true }",
+            "CursorState { col: 6, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 14
+        }
+      ]
+    },
+    {
+      "bytes": 15363,
+      "captura": "vim",
+      "puntos": [
+        {
+          "byte": 4408,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 0, visible: true }",
+            "CursorState { col: 0, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 0
+        },
+        {
+          "byte": 4636,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 28, visible: true }",
+            "CursorState { col: 0, row: 28, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 1
+        },
+        {
+          "byte": 4911,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 18, row: 28, visible: true }",
+            "CursorState { col: 18, row: 28, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 2
+        },
+        {
+          "byte": 9636,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 22, row: 28, visible: true }",
+            "CursorState { col: 22, row: 28, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 3
+        },
+        {
+          "byte": 14484,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 22, row: 14, visible: true }",
+            "CursorState { col: 22, row: 14, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 4
+        },
+        {
+          "byte": 15247,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 73, row: 14, visible: true }",
+            "CursorState { col: 73, row: 14, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 5
+        },
+        {
+          "byte": 15363,
+          "celdas_solo_atributos": 0,
+          "celdas_texto_distinto": 0,
+          "cursor": [
+            "CursorState { col: 0, row: 0, visible: true }",
+            "CursorState { col: 0, row: 0, visible: true }"
+          ],
+          "cursor_igual": true,
+          "filas": [],
+          "punto": 6
+        }
+      ]
+    }
+  ]
+}

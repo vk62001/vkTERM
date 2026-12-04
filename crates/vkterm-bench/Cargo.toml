@@ -1,0 +1,22 @@
+[package]
+name = "vkterm-bench"
+description = "Arnés común del duelo de motores (M1-M6 del plan de la Fase 1A)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# libghostty-vt solo está precompilada para macOS y Windows; en Linux hace falta Zig 0.17.
+ghostty = ["dep:vkterm-engine-ghostty"]
+
+[dependencies]
+vkterm-term.workspace = true
+vkterm-core.workspace = true
+vkterm-session.workspace = true
+vkterm-engine-alacritty.workspace = true
+vkterm-pty.workspace = true
+vkterm-engine-ghostty = { workspace = true, optional = true }
+serde_json.workspace = true
+unicode-width.workspace = true
+libc.workspace = true

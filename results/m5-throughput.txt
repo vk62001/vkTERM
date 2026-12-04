@@ -1,0 +1,6 @@
+[M5] ascii    alacritty  mediana    267.6 MB/s  (5 corridas: [251.7, 267.3, 267.6, 270.7, 271.7])
+[M5] ascii    ghostty    mediana   2627.5 MB/s  (5 corridas: [2568.4, 2618.7, 2627.5, 2637.1, 2644.1])
+[M5] sgr      alacritty  mediana    379.4 MB/s  (5 corridas: [366.7, 377.7, 379.4, 379.7, 379.7])
+[M5] sgr      ghostty    mediana    578.7 MB/s  (5 corridas: [559.7, 578.3, 578.7, 580.9, 583.7])
+[M5] unicode  alacritty  mediana    321.7 MB/s  (5 corridas: [311.8, 321.7, 321.7, 326.5, 328.6])
+[M5] unicode  ghostty    mediana    779.5 MB/s  (5 corridas: [770.0, 775.2, 779.5, 780.2, 784.6])

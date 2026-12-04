@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*"]
+# Lo que corre en la CI sin interfaz ni biblioteca nativa. Los prototipos gráficos y el
+# adaptador de libghostty-vt se compilan aparte (ver README).
+default-members = [
+    "crates/vkterm-term",
+    "crates/vkterm-engine-alacritty",
+    "crates/vkterm-pty",
+    "crates/vkterm-reaper",
+    "crates/vkterm-core",
+    "crates/vkterm-session",
+    "crates/vkterm-bench",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+vkterm-term = { path = "crates/vkterm-term" }
+vkterm-engine-alacritty = { path = "crates/vkterm-engine-alacritty" }
+vkterm-engine-ghostty = { path = "crates/vkterm-engine-ghostty" }
+vkterm-pty = { path = "crates/vkterm-pty" }
+vkterm-reaper = { path = "crates/vkterm-reaper" }
+vkterm-core = { path = "crates/vkterm-core" }
+vkterm-session = { path = "crates/vkterm-session" }
+vkterm-mux = { path = "crates/vkterm-mux" }
+vkterm-model = { path = "crates/vkterm-model" }
+compact_str = "0.10"
+unicode-width = "0.2.3"
+unicode-segmentation = "1.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2.191"
+
+[profile.release]
+debug = "line-tables-only"

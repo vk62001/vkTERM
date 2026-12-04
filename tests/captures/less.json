@@ -1,0 +1,46 @@
+{
+  "args": [
+    "/var/folders/pp/rdnsclmj2gz86n7hv3rzmvlw0000gn/T/vkterm-captura-97348/muestra.txt"
+  ],
+  "bytes": 16899,
+  "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 1.628041ms }",
+  "cols": 100,
+  "duracion_s": 3.433795875,
+  "entradas": [
+    {
+      "bytes": " ",
+      "pausa_ms": 800
+    },
+    {
+      "bytes": "/ñandú^M",
+      "pausa_ms": 400
+    },
+    {
+      "bytes": "G",
+      "pausa_ms": 400
+    },
+    {
+      "bytes": "g",
+      "pausa_ms": 400
+    },
+    {
+      "bytes": "q",
+      "pausa_ms": 400
+    }
+  ],
+  "grabado": "SystemTime { tv_sec: 1795383330, tv_nsec: 910571000 }",
+  "home_aislado": true,
+  "nombre": "less",
+  "programa": "/usr/bin/less",
+  "puntos_de_control": [
+    2639,
+    5170,
+    11104,
+    13925,
+    16880,
+    16899
+  ],
+  "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+  "respuestas_del_terminal": [],
+  "rows": 30
+}

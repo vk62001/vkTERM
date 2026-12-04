@@ -1,0 +1,29 @@
+fila 01
+fila 02
+fila 03
+fila 04
+fila 05
+fila 06
+fila 07
+
+
+fila 08
+fila 09
+fila 13
+
+
+
+fila 16
+fila 17
+fila 18
+fila 19
+fila 20
+fila 21
+fila 22
+fila 23
+fila 24
+fila 25
+fila 26
+fila 27
+fila 28
+[cursor fila 0 col 0]

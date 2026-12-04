@@ -1,0 +1,6 @@
+[M6] alacritty  RSS 4512 KiB → 24960 KiB (Δ 20.0 MiB) con scrollback 977 → 10977 filas
+[M6] alacritty  RSS 4512 KiB → 24960 KiB (Δ 20.0 MiB) con scrollback 977 → 10977 filas
+[M6] alacritty  RSS 4512 KiB → 24960 KiB (Δ 20.0 MiB) con scrollback 977 → 10977 filas
+[M6] ghostty    RSS 3264 KiB → 10064 KiB (Δ 6.6 MiB) con scrollback 977 → 10977 filas
+[M6] ghostty    RSS 3264 KiB → 10064 KiB (Δ 6.6 MiB) con scrollback 977 → 10977 filas
+[M6] ghostty    RSS 3264 KiB → 10064 KiB (Δ 6.6 MiB) con scrollback 977 → 10977 filas

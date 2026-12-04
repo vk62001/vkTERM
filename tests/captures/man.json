@@ -1,0 +1,36 @@
+{
+  "args": [
+    "ls"
+  ],
+  "bytes": 5735,
+  "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 1.123208ms }",
+  "cols": 100,
+  "duracion_s": 4.035409958,
+  "entradas": [
+    {
+      "bytes": " ",
+      "pausa_ms": 2000
+    },
+    {
+      "bytes": " ",
+      "pausa_ms": 500
+    },
+    {
+      "bytes": "q",
+      "pausa_ms": 500
+    }
+  ],
+  "grabado": "SystemTime { tv_sec: 1795383334, tv_nsec: 948900000 }",
+  "home_aislado": true,
+  "nombre": "man",
+  "programa": "/usr/bin/man",
+  "puntos_de_control": [
+    1793,
+    3929,
+    5716,
+    5735
+  ],
+  "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+  "respuestas_del_terminal": [],
+  "rows": 30
+}

@@ -1,0 +1,234 @@
+{
+  "medida": "M1 conformidad del codificador de teclas",
+  "motores": [
+    "alacritty_terminal 0.26.0",
+    "libghostty-vt 1.0.1"
+  ],
+  "resultado": {
+    "alacritty": {
+      "fallos": [],
+      "normativos": 141,
+      "normativos_ok": 141,
+      "todos": 146,
+      "todos_ok": 146
+    },
+    "ghostty": {
+      "fallos": [
+        {
+          "esperado": "^I",
+          "fuente": "Legacy text keys — Example encodings",
+          "id": "legacy/texto/i/ctrl",
+          "normativo": true,
+          "obtenido": "(nada)"
+        },
+        {
+          "esperado": "ESCI",
+          "fuente": "Legacy text keys — Example encodings",
+          "id": "legacy/texto/i/alt+shift",
+          "normativo": true,
+          "obtenido": "ESCi"
+        },
+        {
+          "esperado": "ESC^I",
+          "fuente": "Legacy text keys — Example encodings",
+          "id": "legacy/texto/i/ctrl+alt",
+          "normativo": true,
+          "obtenido": "ESCi"
+        },
+        {
+          "esperado": "ESC[105;6u",
+          "fuente": "Legacy text keys — Example encodings",
+          "id": "legacy/texto/i/ctrl+shift",
+          "normativo": true,
+          "obtenido": "(nada)"
+        },
+        {
+          "esperado": "ESC#",
+          "fuente": "Legacy text keys — Example encodings",
+          "id": "legacy/texto/3/alt+shift",
+          "normativo": true,
+          "obtenido": "ESC3"
+        },
+        {
+          "esperado": "ESC[51;6u",
+          "fuente": "Legacy text keys — Example encodings",
+          "id": "legacy/texto/3/ctrl+shift",
+          "normativo": true,
+          "obtenido": "(nada)"
+        },
+        {
+          "esperado": ";",
+          "fuente": "Legacy text keys — Example encodings",
+          "id": "legacy/texto/;/ctrl",
+          "normativo": true,
+          "obtenido": "(nada)"
+        },
+        {
+          "esperado": "ESC:",
+          "fuente": "Legacy text keys — Example encodings",
+          "id": "legacy/texto/;/alt+shift",
+          "normativo": true,
+          "obtenido": "ESC;"
+        },
+        {
+          "esperado": "ESC[59;6u",
+          "fuente": "Legacy text keys — Example encodings",
+          "id": "legacy/texto/;/ctrl+shift",
+          "normativo": true,
+          "obtenido": "(nada)"
+        },
+        {
+          "esperado": "^M",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Enter/ctrl",
+          "normativo": true,
+          "obtenido": "ESC[27;5;13~"
+        },
+        {
+          "esperado": "^M",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Enter/shift",
+          "normativo": true,
+          "obtenido": "ESC[27;2;13~"
+        },
+        {
+          "esperado": "^M",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Enter/ctrl+shift",
+          "normativo": true,
+          "obtenido": "ESC[27;6;13~"
+        },
+        {
+          "esperado": "ESC^M",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Enter/alt+shift",
+          "normativo": true,
+          "obtenido": "ESC[27;4;13~"
+        },
+        {
+          "esperado": "ESC^M",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Enter/ctrl+alt",
+          "normativo": true,
+          "obtenido": "ESC[27;7;13~"
+        },
+        {
+          "esperado": "ESC",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Escape/ctrl",
+          "normativo": true,
+          "obtenido": "ESC[27;5;27~"
+        },
+        {
+          "esperado": "ESC",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Escape/shift",
+          "normativo": true,
+          "obtenido": "ESC[27;2;27~"
+        },
+        {
+          "esperado": "ESC",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Escape/ctrl+shift",
+          "normativo": true,
+          "obtenido": "ESC[27;6;27~"
+        },
+        {
+          "esperado": "ESCESC",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Escape/alt+shift",
+          "normativo": true,
+          "obtenido": "ESC[27;4;27~"
+        },
+        {
+          "esperado": "ESCESC",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Escape/ctrl+alt",
+          "normativo": true,
+          "obtenido": "ESC[27;7;27~"
+        },
+        {
+          "esperado": "^I",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Tab/ctrl",
+          "normativo": true,
+          "obtenido": "ESC[27;5;9~"
+        },
+        {
+          "esperado": "ESC[Z",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Tab/ctrl+shift",
+          "normativo": true,
+          "obtenido": "ESC[27;6;9~"
+        },
+        {
+          "esperado": "ESCESC[Z",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Tab/alt+shift",
+          "normativo": true,
+          "obtenido": "ESC[27;4;9~"
+        },
+        {
+          "esperado": "ESC^I",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Tab/ctrl+alt",
+          "normativo": true,
+          "obtenido": "ESC[27;7;9~"
+        },
+        {
+          "esperado": "^@",
+          "fuente": "Legacy functional keys — C0 controls",
+          "id": "legacy/c0/Space/ctrl+shift",
+          "normativo": true,
+          "obtenido": "(nada)"
+        },
+        {
+          "esperado": "A",
+          "fuente": "Overview: el texto se envía como UTF-8",
+          "id": "kitty1/shift+a",
+          "normativo": true,
+          "obtenido": "ESC[97;2u"
+        },
+        {
+          "esperado": "(nada)",
+          "fuente": "Event types: las teclas de texto no informan eventos sin la bandera 8",
+          "id": "kitty3/a-soltar",
+          "normativo": true,
+          "obtenido": "ESC[97;1:3u"
+        },
+        {
+          "esperado": "ESC[57441;2u",
+          "fuente": "Report all keys: modificadores; el bit se pone al pulsar",
+          "id": "kitty8/shift-izq",
+          "normativo": true,
+          "obtenido": "ESC[57441u"
+        },
+        {
+          "esperado": "ESC[57441;1:3u",
+          "fuente": "Modifiers: al soltar el bit se quita",
+          "id": "kitty10/shift-izq-soltar",
+          "normativo": true,
+          "obtenido": "ESC[57441;2:3u"
+        },
+        {
+          "esperado": "ESC[97:65;6u",
+          "fuente": "Report alternate keys: tecla con ⇧ solo si hay ⇧",
+          "id": "kitty5/ctrl+shift+a",
+          "normativo": true,
+          "obtenido": "ESC[97;6u"
+        },
+        {
+          "esperado": "A",
+          "fuente": "Report alternate keys solo afecta a lo que ya iba como escape",
+          "id": "kitty5/shift+a",
+          "normativo": true,
+          "obtenido": "ESC[97:65;2u"
+        }
+      ],
+      "normativos": 141,
+      "normativos_ok": 111,
+      "todos": 146,
+      "todos_ok": 116
+    }
+  }
+}

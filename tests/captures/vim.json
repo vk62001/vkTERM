@@ -1,0 +1,62 @@
+{
+  "args": [
+    "-u",
+    "NONE",
+    "-N",
+    "-i",
+    "NONE",
+    "-n",
+    "/var/folders/pp/rdnsclmj2gz86n7hv3rzmvlw0000gn/T/vkterm-captura-97348/muestra.txt"
+  ],
+  "bytes": 15363,
+  "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 2.043208ms }",
+  "cols": 100,
+  "duracion_s": 5.454736917,
+  "entradas": [
+    {
+      "bytes": "30G",
+      "pausa_ms": 1500
+    },
+    {
+      "bytes": "ihola ñandú 中文 😀 ESC",
+      "pausa_ms": 500
+    },
+    {
+      "bytes": ":set number^M",
+      "pausa_ms": 500
+    },
+    {
+      "bytes": ":vsplit^M",
+      "pausa_ms": 500
+    },
+    {
+      "bytes": "^Wl:set list^M",
+      "pausa_ms": 700
+    },
+    {
+      "bytes": ":qa!^M",
+      "pausa_ms": 700
+    }
+  ],
+  "grabado": "SystemTime { tv_sec: 1795383327, tv_nsec: 470397000 }",
+  "home_aislado": true,
+  "nombre": "vim",
+  "programa": "/usr/bin/vim",
+  "puntos_de_control": [
+    4408,
+    4636,
+    4911,
+    9636,
+    14484,
+    15247,
+    15363
+  ],
+  "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+  "respuestas_del_terminal": [
+    "ESC[2;2R",
+    "ESC[3;1R",
+    "ESC[>0;2600;1c",
+    "ESC[?12;2$y"
+  ],
+  "rows": 30
+}

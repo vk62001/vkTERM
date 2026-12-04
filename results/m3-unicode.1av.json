@@ -1,0 +1,795 @@
+{
+  "coincidencias": {
+    "alacritty": 22,
+    "alacritty+2027": 22,
+    "ghostty": 21,
+    "ghostty+2027": 27
+  },
+  "detalle": [
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "a"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "a"
+      },
+      "caso": "ASCII",
+      "codepoints": "U+0061",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "a"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "a"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "é"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "é"
+      },
+      "caso": "latino precompuesto",
+      "codepoints": "U+00E9",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "é"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "é"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "é"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "é"
+      },
+      "caso": "e + acento combinante",
+      "codepoints": "U+0065 U+0301",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "é"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "é"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ñ"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ñ"
+      },
+      "caso": "ñ",
+      "codepoints": "U+00F1",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ñ"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ñ"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "中"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "中"
+      },
+      "caso": "CJK",
+      "codepoints": "U+4E2D",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "中"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "中"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "한"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "한"
+      },
+      "caso": "hangul",
+      "codepoints": "U+D55C",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "한"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "한"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "あ"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "あ"
+      },
+      "caso": "hiragana",
+      "codepoints": "U+3042",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "あ"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "あ"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ｱ"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ｱ"
+      },
+      "caso": "katakana de ancho medio",
+      "codepoints": "U+FF71",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ｱ"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ｱ"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "Ａ"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "Ａ"
+      },
+      "caso": "A de ancho completo",
+      "codepoints": "U+FF21",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "Ａ"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "Ａ"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "😀"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "😀"
+      },
+      "caso": "emoji",
+      "codepoints": "U+1F600",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "😀"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "😀"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 2,
+        "avance_cursor": 4,
+        "coincide": false,
+        "texto_celda": "👍"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 4,
+        "coincide": false,
+        "texto_celda": "👍"
+      },
+      "caso": "emoji + tono",
+      "codepoints": "U+1F44D U+1F3FD",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 2,
+        "avance_cursor": 4,
+        "coincide": false,
+        "texto_celda": "👍"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "👍🏽"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 2,
+        "avance_cursor": 6,
+        "coincide": false,
+        "texto_celda": "👨‍"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 6,
+        "coincide": false,
+        "texto_celda": "👨‍"
+      },
+      "caso": "familia ZWJ",
+      "codepoints": "U+1F468 U+200D U+1F469 U+200D U+1F467",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 2,
+        "avance_cursor": 6,
+        "coincide": false,
+        "texto_celda": "👨‍"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "👨‍👩‍👧"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 3,
+        "coincide": false,
+        "texto_celda": "🏳️‍"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 3,
+        "coincide": false,
+        "texto_celda": "🏳️‍"
+      },
+      "caso": "bandera arcoíris ZWJ",
+      "codepoints": "U+1F3F3 U+FE0F U+200D U+1F308",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 3,
+        "coincide": false,
+        "texto_celda": "🏳️‍"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "🏳️‍🌈"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": false,
+        "texto_celda": "❤️"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": false,
+        "texto_celda": "❤️"
+      },
+      "caso": "corazón + VS16",
+      "codepoints": "U+2764 U+FE0F",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": false,
+        "texto_celda": "❤️"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "❤️"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "❤"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "❤"
+      },
+      "caso": "corazón sin selector",
+      "codepoints": "U+2764",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "❤"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "❤"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "😀︎"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "😀︎"
+      },
+      "caso": "emoji + VS15",
+      "codepoints": "U+1F600 U+FE0E",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "😀︎"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "😀"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "🇲"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "🇲"
+      },
+      "caso": "bandera regional",
+      "codepoints": "U+1F1F2 U+1F1FD",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 2,
+        "avance_cursor": 4,
+        "coincide": false,
+        "texto_celda": "🇲"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "🇲🇽"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": false,
+        "texto_celda": "#️⃣"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": false,
+        "texto_celda": "#️⃣"
+      },
+      "caso": "keycap",
+      "codepoints": "U+0023 U+FE0F U+20E3",
+      "funcion_comun": 2,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": false,
+        "texto_celda": "#⃣"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 2,
+        "avance_cursor": 2,
+        "coincide": true,
+        "texto_celda": "#️⃣"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "─"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "─"
+      },
+      "caso": "caja ─",
+      "codepoints": "U+2500",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "─"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "─"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "┼"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "┼"
+      },
+      "caso": "caja ┼",
+      "codepoints": "U+253C",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "┼"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "┼"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "█"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "█"
+      },
+      "caso": "bloque █",
+      "codepoints": "U+2588",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "█"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "█"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": ""
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": ""
+      },
+      "caso": "Nerd Font PUA U+E0A0",
+      "codepoints": "U+E0A0",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": ""
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": ""
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": ""
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": ""
+      },
+      "caso": "Nerd Font PUA U+F101",
+      "codepoints": "U+F101",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": ""
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": ""
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "⌘"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "⌘"
+      },
+      "caso": "⌘",
+      "codepoints": "U+2318",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "⌘"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "⌘"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "→"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "→"
+      },
+      "caso": "flecha →",
+      "codepoints": "U+2192",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "→"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "→"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ß"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ß"
+      },
+      "caso": "ß",
+      "codepoints": "U+00DF",
+      "funcion_comun": 1,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ß"
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 1,
+        "coincide": true,
+        "texto_celda": "ß"
+      }
+    },
+    {
+      "alacritty": {
+        "ancho_celda": 1,
+        "avance_cursor": 0,
+        "coincide": true,
+        "texto_celda": " ​"
+      },
+      "alacritty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 0,
+        "coincide": true,
+        "texto_celda": " ​"
+      },
+      "caso": "espacio de ancho cero",
+      "codepoints": "U+200B",
+      "funcion_comun": 0,
+      "ghostty": {
+        "ancho_celda": 1,
+        "avance_cursor": 0,
+        "coincide": true,
+        "texto_celda": ""
+      },
+      "ghostty+2027": {
+        "ancho_celda": 1,
+        "avance_cursor": 0,
+        "coincide": true,
+        "texto_celda": ""
+      }
+    }
+  ],
+  "medida": "M3 ancho Unicode (avance del cursor frente a la función común)",
+  "total": 27
+}

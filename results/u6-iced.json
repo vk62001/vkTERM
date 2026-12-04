@@ -1,0 +1,896 @@
+{
+  "medida": "U6 memoria estable",
+  "interfaz": "iced",
+  "motor": "libghostty-vt 1.0.1",
+  "condiciones": "autoprueba u6: panel A con cat en reposo; panel B con ráfagas de 20 000 líneas cada 5 s (scrollback de 10 000 líneas, lleno desde la primera ráfaga)",
+  "metodo": "RSS de ps cada 10 s tras 60 s de calentamiento; regresión lineal por mínimos cuadrados (MiB/min) con IC del 95 %",
+  "umbral": "pendiente de la regresión lineal compatible con cero fuera del scrollback",
+  "regresion_app_mib_por_min": {
+    "n": 61,
+    "pendiente": -0.7488811386029512,
+    "ic95": [
+      -0.8864668851965274,
+      -0.6112953920093751
+    ],
+    "error_tipico": 0.06875908447677322,
+    "ordenada": 96.57999148149223,
+    "compatible_con_cero": false
+  },
+  "regresion_app_mas_hijos_mib_por_min": {
+    "n": 61,
+    "pendiente": -0.7543552570971014,
+    "ic95": [
+      -0.8908213054276879,
+      -0.6178892087665149
+    ],
+    "error_tipico": 0.06819951032494759,
+    "ordenada": 101.09814848960221,
+    "compatible_con_cero": false
+  },
+  "cumple": false,
+  "rss_app_mib_min_max": [
+    90.53125,
+    99.078125
+  ],
+  "cierre": {
+    "terminado_por": "sí mismo",
+    "descendientes_vivos_3s_despues": []
+  },
+  "muestras": [
+    {
+      "t": 60.134565666,
+      "app_rss_kib": 101456,
+      "app_cpu_s": 7.69,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.03,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 0.0014256770833333359
+    },
+    {
+      "t": 70.135837583,
+      "app_rss_kib": 99712,
+      "app_cpu_s": 7.92,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.04,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 0.16811354236666673
+    },
+    {
+      "t": 80.13464,
+      "app_rss_kib": 99584,
+      "app_cpu_s": 8.15,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.04,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 0.33476024931666687
+    },
+    {
+      "t": 90.118934375,
+      "app_rss_kib": 99680,
+      "app_cpu_s": 8.36,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.05,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 0.5011651555666667
+    },
+    {
+      "t": 100.13419275,
+      "app_rss_kib": 99776,
+      "app_cpu_s": 8.6,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.05,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 0.6680861284833334
+    },
+    {
+      "t": 110.171487333,
+      "app_rss_kib": 99840,
+      "app_cpu_s": 8.83,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.06,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 0.8353743715333335
+    },
+    {
+      "t": 120.131390166,
+      "app_rss_kib": 99888,
+      "app_cpu_s": 9.05,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.06,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 1.0013727520833335
+    },
+    {
+      "t": 130.136294958,
+      "app_rss_kib": 99904,
+      "app_cpu_s": 9.26,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.07,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 1.1681211652833337
+    },
+    {
+      "t": 140.116846708,
+      "app_rss_kib": 99904,
+      "app_cpu_s": 9.49,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.07,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 1.3344636944500001
+    },
+    {
+      "t": 150.132377666,
+      "app_rss_kib": 99936,
+      "app_cpu_s": 9.72,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.08,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 1.5013892104166666
+    },
+    {
+      "t": 160.112658583,
+      "app_rss_kib": 99840,
+      "app_cpu_s": 9.94,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.08,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 1.6677272257000004
+    },
+    {
+      "t": 170.110471708,
+      "app_rss_kib": 99632,
+      "app_cpu_s": 10.16,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.09,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 1.8343574444500002
+    },
+    {
+      "t": 180.134257666,
+      "app_rss_kib": 99120,
+      "app_cpu_s": 10.38,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.09,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 2.00142054375
+    },
+    {
+      "t": 190.136822791,
+      "app_rss_kib": 99472,
+      "app_cpu_s": 10.59,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.1,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 2.1681299624999997
+    },
+    {
+      "t": 200.111733125,
+      "app_rss_kib": 99520,
+      "app_cpu_s": 10.81,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.1,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 2.334378468066667
+    },
+    {
+      "t": 210.131631375,
+      "app_rss_kib": 94672,
+      "app_cpu_s": 11.04,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.11,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 2.5013767722333338
+    },
+    {
+      "t": 220.134007291,
+      "app_rss_kib": 93936,
+      "app_cpu_s": 11.25,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.12,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 2.6680830374999998
+    },
+    {
+      "t": 230.182293041,
+      "app_rss_kib": 93968,
+      "app_cpu_s": 11.46,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.12,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 2.8355544666666668
+    },
+    {
+      "t": 240.134097833,
+      "app_rss_kib": 93904,
+      "app_cpu_s": 11.68,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.13,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 3.0014178798666666
+    },
+    {
+      "t": 250.13644875,
+      "app_rss_kib": 93904,
+      "app_cpu_s": 11.9,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.13,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 3.1681237284833332
+    },
+    {
+      "t": 260.133053541,
+      "app_rss_kib": 93792,
+      "app_cpu_s": 12.13,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.14,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 3.334733808333333
+    },
+    {
+      "t": 270.14059475,
+      "app_rss_kib": 93760,
+      "app_cpu_s": 12.34,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.14,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 3.5015261618166664
+    },
+    {
+      "t": 280.136264541,
+      "app_rss_kib": 93712,
+      "app_cpu_s": 12.55,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.15,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 3.6681206583333337
+    },
+    {
+      "t": 290.167644166,
+      "app_rss_kib": 94016,
+      "app_cpu_s": 12.78,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.15,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 3.83531031875
+    },
+    {
+      "t": 300.13122325,
+      "app_rss_kib": 94032,
+      "app_cpu_s": 13.01,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.16,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 4.00136997015
+    },
+    {
+      "t": 310.113475291,
+      "app_rss_kib": 94048,
+      "app_cpu_s": 13.22,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.16,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 4.1677408375
+    },
+    {
+      "t": 320.137745916,
+      "app_rss_kib": 94032,
+      "app_cpu_s": 13.44,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.17,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 4.334812014583333
+    },
+    {
+      "t": 330.133003333,
+      "app_rss_kib": 94112,
+      "app_cpu_s": 13.66,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.17,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 4.5013996382
+    },
+    {
+      "t": 340.113346125,
+      "app_rss_kib": 93952,
+      "app_cpu_s": 13.85,
+      "hijos_rss_kib": 5856,
+      "hijos_cpu_s": 0.22,
+      "hijos": [
+        "(head)",
+        "(yes)",
+        "cat",
+        "sh",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 4.667738684733334
+    },
+    {
+      "t": 350.135766,
+      "app_rss_kib": 94032,
+      "app_cpu_s": 14.05,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.18,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 4.834779015983333
+    },
+    {
+      "t": 360.133773333,
+      "app_rss_kib": 94064,
+      "app_cpu_s": 14.29,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.18,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 5.0014124715333335
+    },
+    {
+      "t": 370.133345,
+      "app_rss_kib": 94080,
+      "app_cpu_s": 14.5,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.19,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 5.168071999316667
+    },
+    {
+      "t": 380.117428666,
+      "app_rss_kib": 93312,
+      "app_cpu_s": 14.73,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.19,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 5.334473393750001
+    },
+    {
+      "t": 390.11860475,
+      "app_rss_kib": 93472,
+      "app_cpu_s": 14.96,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.2,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 5.501159661816667
+    },
+    {
+      "t": 400.133995541,
+      "app_rss_kib": 93440,
+      "app_cpu_s": 15.17,
+      "hijos_rss_kib": 4592,
+      "hijos_cpu_s": 0.2,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 5.668082841666666
+    },
+    {
+      "t": 410.134676166,
+      "app_rss_kib": 93216,
+      "app_cpu_s": 15.38,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.21,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 5.834760852083334
+    },
+    {
+      "t": 420.131462041,
+      "app_rss_kib": 92992,
+      "app_cpu_s": 15.6,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.21,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 6.0013739500000005
+    },
+    {
+      "t": 430.133665541,
+      "app_rss_kib": 93216,
+      "app_cpu_s": 15.81,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.22,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 6.168077341666668
+    },
+    {
+      "t": 440.133506583,
+      "app_rss_kib": 93504,
+      "app_cpu_s": 16.02,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.22,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 6.334741359033333
+    },
+    {
+      "t": 450.132620333,
+      "app_rss_kib": 93520,
+      "app_cpu_s": 16.25,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.23,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 6.501393254866667
+    },
+    {
+      "t": 460.131357791,
+      "app_rss_kib": 93536,
+      "app_cpu_s": 16.46,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.23,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 6.668038879166668
+    },
+    {
+      "t": 470.153512041,
+      "app_rss_kib": 93776,
+      "app_cpu_s": 16.67,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.24,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 6.835074783333334
+    },
+    {
+      "t": 480.133225416,
+      "app_rss_kib": 93600,
+      "app_cpu_s": 16.9,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.24,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 7.001403339583334
+    },
+    {
+      "t": 490.123411208,
+      "app_rss_kib": 93632,
+      "app_cpu_s": 17.14,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.25,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 7.167906436116667
+    },
+    {
+      "t": 500.136351833,
+      "app_rss_kib": 93600,
+      "app_cpu_s": 17.37,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.25,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 7.334788779866667
+    },
+    {
+      "t": 510.1346395,
+      "app_rss_kib": 92960,
+      "app_cpu_s": 17.58,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 7.50142690765
+    },
+    {
+      "t": 520.136552041,
+      "app_rss_kib": 93152,
+      "app_cpu_s": 17.8,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 7.668125449999999
+    },
+    {
+      "t": 530.167685125,
+      "app_rss_kib": 93136,
+      "app_cpu_s": 18.02,
+      "hijos_rss_kib": 4544,
+      "hijos_cpu_s": 0.27,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 7.8353110014
+    },
+    {
+      "t": 540.111906208,
+      "app_rss_kib": 93184,
+      "app_cpu_s": 18.22,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.28,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 8.00104801945
+    },
+    {
+      "t": 550.135789791,
+      "app_rss_kib": 92832,
+      "app_cpu_s": 18.44,
+      "hijos_rss_kib": 4544,
+      "hijos_cpu_s": 0.28,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 8.168112745833332
+    },
+    {
+      "t": 560.134531541,
+      "app_rss_kib": 92704,
+      "app_cpu_s": 18.66,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.29,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 8.334758441666667
+    },
+    {
+      "t": 570.133319333,
+      "app_rss_kib": 92736,
+      "app_cpu_s": 18.85,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.29,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 8.501404904866666
+    },
+    {
+      "t": 580.134269583,
+      "app_rss_kib": 93056,
+      "app_cpu_s": 19.06,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.3,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 8.668087409033332
+    },
+    {
+      "t": 590.14433475,
+      "app_rss_kib": 93056,
+      "app_cpu_s": 19.29,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.3,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 8.834921828483333
+    },
+    {
+      "t": 600.137423416,
+      "app_rss_kib": 93120,
+      "app_cpu_s": 19.52,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.31,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 9.00147330625
+    },
+    {
+      "t": 610.1369395,
+      "app_rss_kib": 93296,
+      "app_cpu_s": 19.71,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.31,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 9.16813190765
+    },
+    {
+      "t": 620.136765583,
+      "app_rss_kib": 93152,
+      "app_cpu_s": 19.93,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.32,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 9.3347956757
+    },
+    {
+      "t": 630.136086333,
+      "app_rss_kib": 92944,
+      "app_cpu_s": 20.16,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.32,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 9.501451021533333
+    },
+    {
+      "t": 640.132492166,
+      "app_rss_kib": 93120,
+      "app_cpu_s": 20.4,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.33,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 9.668057785416666
+    },
+    {
+      "t": 650.128489916,
+      "app_rss_kib": 93120,
+      "app_cpu_s": 20.62,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.33,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 9.834657747916667
+    },
+    {
+      "t": 660.121615208,
+      "app_rss_kib": 93152,
+      "app_cpu_s": 20.83,
+      "hijos_rss_kib": 4560,
+      "hijos_cpu_s": 0.34,
+      "hijos": [
+        "cat",
+        "sh",
+        "sleep",
+        "vkterm-reaper"
+      ],
+      "min_desde_calentamiento": 10.001209836116665
+    }
+  ]
+}

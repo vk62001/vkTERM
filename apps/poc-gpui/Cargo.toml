@@ -1,0 +1,20 @@
+[package]
+name = "poc-gpui"
+description = "Prototipo de la Fase 1A con GPUI (gpui-pre 0.3.13): dos paneles de terminal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+ghostty = ["vkterm-session/ghostty"]
+
+[dependencies]
+vkterm-term.workspace = true
+vkterm-core.workspace = true
+vkterm-session.workspace = true
+serde_json.workspace = true
+async-channel = "2"
+gpui = { package = "gpui-pre", version = "=0.3.13" }
+# Sin el «Metal Toolchain» de Xcode 26 instalado: los shaders se compilan al arrancar.
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.13", features = ["runtime_shaders"] }

@@ -1,0 +1,7 @@
+[M2] claude   5515 bytes, 4 puntos: máx. celdas de texto distintas 0, de solo atributos 0, cursores distintos en 0
+[M2] codex    1893 bytes, 4 puntos: máx. celdas de texto distintas 0, de solo atributos 0, cursores distintos en 0
+[M2] less     16899 bytes, 6 puntos: máx. celdas de texto distintas 0, de solo atributos 0, cursores distintos en 0
+[M2] man      5735 bytes, 4 puntos: máx. celdas de texto distintas 0, de solo atributos 0, cursores distintos en 0
+[M2] nvim     28716 bytes, 6 puntos: máx. celdas de texto distintas 0, de solo atributos 0, cursores distintos en 0
+[M2] sintetico 1536 bytes, 15 puntos: máx. celdas de texto distintas 5, de solo atributos 0, cursores distintos en 1
+[M2] vim      15363 bytes, 7 puntos: máx. celdas de texto distintas 0, de solo atributos 0, cursores distintos en 0

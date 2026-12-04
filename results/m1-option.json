@@ -1,0 +1,1808 @@
+{
+  "banderas": [
+    0,
+    1,
+    8,
+    16,
+    24,
+    31
+  ],
+  "casos": [
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "@",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "@",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "@",
+        "veredicto": "llega"
+      },
+      "tecla": "Digit(2)",
+      "texto": "@"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "@",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "@",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "@",
+        "veredicto": "llega"
+      },
+      "tecla": "Digit(2)",
+      "texto": "@"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[50;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[50;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[50u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "Digit(2)",
+      "texto": "@"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "@",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "@",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "@",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "Digit(2)",
+      "texto": "@"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[50;3;64u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[50;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[50;;64u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Digit(2)",
+      "texto": "@"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[50;3;64u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[50;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[50;;64u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Digit(2)",
+      "texto": "@"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "#",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "#",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "#",
+        "veredicto": "llega"
+      },
+      "tecla": "Digit(3)",
+      "texto": "#"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "#",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "#",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "#",
+        "veredicto": "llega"
+      },
+      "tecla": "Digit(3)",
+      "texto": "#"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[51;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[51;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[51u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "Digit(3)",
+      "texto": "#"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "#",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "#",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "#",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "Digit(3)",
+      "texto": "#"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[51;3;35u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[51;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[51;;35u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Digit(3)",
+      "texto": "#"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[51;3;35u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[51;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[51;;35u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Digit(3)",
+      "texto": "#"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "[",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "[",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "[",
+        "veredicto": "llega"
+      },
+      "tecla": "BracketLeft",
+      "texto": "["
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "[",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "[",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "[",
+        "veredicto": "llega"
+      },
+      "tecla": "BracketLeft",
+      "texto": "["
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[91;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[91;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[91u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "BracketLeft",
+      "texto": "["
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "[",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "[",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "[",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "BracketLeft",
+      "texto": "["
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[91;3;91u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[91;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[91;;91u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "BracketLeft",
+      "texto": "["
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[91;3;91u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[91;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[91;;91u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "BracketLeft",
+      "texto": "["
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "]",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "]",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "]",
+        "veredicto": "llega"
+      },
+      "tecla": "BracketRight",
+      "texto": "]"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "]",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "]",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "]",
+        "veredicto": "llega"
+      },
+      "tecla": "BracketRight",
+      "texto": "]"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[43;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[43;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[43u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "BracketRight",
+      "texto": "]"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "]",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "]",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "]",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "BracketRight",
+      "texto": "]"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[43;3;93u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[43;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[43;;93u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "BracketRight",
+      "texto": "]"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[43;3;93u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[43;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[43::93;;93u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "BracketRight",
+      "texto": "]"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "{",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "{",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "{",
+        "veredicto": "llega"
+      },
+      "tecla": "Quote",
+      "texto": "{"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "{",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "{",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "{",
+        "veredicto": "llega"
+      },
+      "tecla": "Quote",
+      "texto": "{"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[39;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[39;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[39u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "Quote",
+      "texto": "{"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "{",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "{",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "{",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "Quote",
+      "texto": "{"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[39;3;123u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[39;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[39;;123u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Quote",
+      "texto": "{"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[39;3;123u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[39;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[39;;123u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Quote",
+      "texto": "{"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "}",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "}",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "}",
+        "veredicto": "llega"
+      },
+      "tecla": "Backslash",
+      "texto": "}"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "}",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "}",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "}",
+        "veredicto": "llega"
+      },
+      "tecla": "Backslash",
+      "texto": "}"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[231;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[231;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[231u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "Backslash",
+      "texto": "}"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "}",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "}",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "}",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "Backslash",
+      "texto": "}"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[231;3;125u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[231;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[231;;125u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Backslash",
+      "texto": "}"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[231::92;3;125u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[231::92;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[231::92;;125u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Backslash",
+      "texto": "}"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "\\",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "\\",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "\\",
+        "veredicto": "llega"
+      },
+      "tecla": "IntlBackslash",
+      "texto": "\\"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "\\",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "\\",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "\\",
+        "veredicto": "llega"
+      },
+      "tecla": "IntlBackslash",
+      "texto": "\\"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[186;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[186;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[186u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "IntlBackslash",
+      "texto": "\\"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "\\",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "\\",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "\\",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "IntlBackslash",
+      "texto": "\\"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[186;3;92u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[186;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[186;;92u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "IntlBackslash",
+      "texto": "\\"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[186;3;92u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[186;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[186;;92u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "IntlBackslash",
+      "texto": "\\"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "|",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "|",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "|",
+        "veredicto": "llega"
+      },
+      "tecla": "Digit(1)",
+      "texto": "|"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "|",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "|",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "|",
+        "veredicto": "llega"
+      },
+      "tecla": "Digit(1)",
+      "texto": "|"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[49;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[49;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[49u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "Digit(1)",
+      "texto": "|"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "|",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "|",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "|",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "Digit(1)",
+      "texto": "|"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[49;3;124u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[49;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[49;;124u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Digit(1)",
+      "texto": "|"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[49;3;124u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[49;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[49;;124u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Digit(1)",
+      "texto": "|"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "~",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "~",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "~",
+        "veredicto": "llega"
+      },
+      "tecla": "Semicolon",
+      "texto": "~"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "~",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "~",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "~",
+        "veredicto": "llega"
+      },
+      "tecla": "Semicolon",
+      "texto": "~"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[241;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[241;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[241u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "Semicolon",
+      "texto": "~"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "~",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "~",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "~",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "Semicolon",
+      "texto": "~"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[241;3;126u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[241;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[241;;126u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Semicolon",
+      "texto": "~"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[241::59;3;126u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[241::59;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[241::59;;126u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Semicolon",
+      "texto": "~"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "€",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "€",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "€",
+        "veredicto": "llega"
+      },
+      "tecla": "Key('e')",
+      "texto": "€"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "€",
+        "veredicto": "llega"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "€",
+        "veredicto": "llega"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "€",
+        "veredicto": "llega"
+      },
+      "tecla": "Key('e')",
+      "texto": "€"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[101;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[101;3u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[101u",
+        "veredicto": "sin texto por especificación (bandera 8 sin la 16)"
+      },
+      "tecla": "Key('e')",
+      "texto": "€"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": false,
+        "bytes": "€",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": false,
+        "bytes": "€",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "€",
+        "veredicto": "llega (16 sin 8: sin definir en la especificación)"
+      },
+      "tecla": "Key('e')",
+      "texto": "€"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[101;3;8364u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[101;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[101;;8364u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Key('e')",
+      "texto": "€"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ consumido (escribe texto)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "alt_informado": true,
+        "bytes": "ESC[101;3;8364u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "alt_informado": true,
+        "bytes": "ESC[101;3u",
+        "veredicto": "se pierde"
+      },
+      "propio": {
+        "alt_informado": false,
+        "bytes": "ESC[101;;8364u",
+        "veredicto": "llega (texto asociado)"
+      },
+      "tecla": "Key('e')",
+      "texto": "€"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowLeft"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowLeft"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowLeft"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowLeft"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowLeft"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3:1D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3:1D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3D",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowLeft"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowRight"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowRight"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowRight"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowRight"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowRight"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[1;3:1C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[1;3:1C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[1;3C",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "ArrowRight"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESCDEL",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESCDEL",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESCDEL",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Backspace"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Backspace"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Backspace"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Backspace"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Backspace"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[127;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Backspace"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "b",
+        "veredicto": "⌥ se pierde"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESCb",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESCb",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('b')"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('b')"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('b')"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[98;3;98u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('b')"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[98;3;98u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('b')"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[98;3;98u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[98;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('b')"
+    },
+    {
+      "banderas": 0,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "f",
+        "veredicto": "⌥ se pierde"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESCf",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESCf",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('f')"
+    },
+    {
+      "banderas": 1,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('f')"
+    },
+    {
+      "banderas": 8,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('f')"
+    },
+    {
+      "banderas": 16,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[102;3;102u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('f')"
+    },
+    {
+      "banderas": 24,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[102;3;102u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('f')"
+    },
+    {
+      "banderas": 31,
+      "grupo": "⌥ sin consumir (no escribe)",
+      "libghostty-vt OPTION_AS_ALT=FALSE": {
+        "bytes": "ESC[102;3;102u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "libghostty-vt OPTION_AS_ALT=TRUE": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "propio": {
+        "bytes": "ESC[102;3u",
+        "veredicto": "⌥ llega como Alt"
+      },
+      "tecla": "Key('f')"
+    }
+  ],
+  "medida": "1A-V ⌥ de macOS: texto escrito con ⌥ y ⌥ como Alt, codificador propio frente a libghostty-vt",
+  "resumen": {
+    "libghostty-vt OPTION_AS_ALT=FALSE": {
+      "control: ⌥ llega como Alt": 28,
+      "control: ⌥ se pierde": 2,
+      "texto: llega": 20,
+      "texto: llega (16 sin 8: sin definir en la especificación)": 10,
+      "texto: llega (texto asociado)": 20,
+      "texto: sin texto por especificación (bandera 8 sin la 16)": 10
+    },
+    "libghostty-vt OPTION_AS_ALT=TRUE": {
+      "control: ⌥ llega como Alt": 30,
+      "texto: llega": 20,
+      "texto: llega (16 sin 8: sin definir en la especificación)": 10,
+      "texto: se pierde": 20,
+      "texto: sin texto por especificación (bandera 8 sin la 16)": 10
+    },
+    "propio": {
+      "control: ⌥ llega como Alt": 30,
+      "texto: llega": 20,
+      "texto: llega (16 sin 8: sin definir en la especificación)": 10,
+      "texto: llega (texto asociado)": 20,
+      "texto: sin texto por especificación (bandera 8 sin la 16)": 10
+    }
+  },
+  "teclado": "español ISO; correspondencia tecla física → carácter a confirmar con el registro de U1"
+}

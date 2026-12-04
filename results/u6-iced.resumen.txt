@@ -1,0 +1,2 @@
+{"regresion_app_mib_por_min": {"n": 61, "pendiente": -0.7488811386029512, "ic95": [-0.8864668851965274, -0.6112953920093751], "error_tipico": 0.06875908447677322, "ordenada": 96.57999148149223, "compatible_con_cero": false}, "rss_app_mib_min_max": [90.53125, 99.078125], "cumple": false}
+cierre: {"terminado_por": "sí mismo", "descendientes_vivos_3s_despues": []}

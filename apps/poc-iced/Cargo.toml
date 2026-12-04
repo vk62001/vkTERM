@@ -1,0 +1,18 @@
+[package]
+name = "poc-iced"
+description = "Prototipo de la Fase 1A con iced 0.14: dos paneles de terminal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+ghostty = ["vkterm-session/ghostty"]
+
+[dependencies]
+vkterm-term.workspace = true
+vkterm-core.workspace = true
+vkterm-session.workspace = true
+vkterm-pty.workspace = true
+serde_json.workspace = true
+iced = { version = "=0.14.0", features = ["advanced", "tokio"] }

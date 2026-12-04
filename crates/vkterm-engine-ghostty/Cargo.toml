@@ -1,0 +1,15 @@
+[package]
+name = "vkterm-engine-ghostty"
+description = "Adaptador FFI de libghostty-vt 1.0.1 para el trait TerminalEngine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+links = "ghostty-vt"
+
+[dependencies]
+vkterm-term.workspace = true
+compact_str.workspace = true
+
+[build-dependencies]
+bindgen = "0.73"

@@ -1,0 +1,2 @@
+principal vuelta
+[cursor fila 0 col 16]

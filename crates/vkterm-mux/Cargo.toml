@@ -1,0 +1,20 @@
+[package]
+name = "vkterm-mux"
+description = "Terminales vivos de vkTERM 2: PTY + motor + hilos lector y escritor, sin interfaz"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["ghostty"]
+ghostty = ["dep:vkterm-engine-ghostty"]
+
+[dependencies]
+vkterm-term.workspace = true
+vkterm-pty.workspace = true
+vkterm-reaper.workspace = true
+vkterm-engine-alacritty.workspace = true
+vkterm-engine-ghostty = { workspace = true, optional = true }
+parking_lot = "0.12"
+libc.workspace = true

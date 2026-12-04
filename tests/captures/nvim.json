@@ -1,0 +1,53 @@
+{
+  "args": [
+    "--clean",
+    "-n",
+    "/var/folders/pp/rdnsclmj2gz86n7hv3rzmvlw0000gn/T/vkterm-captura-97348/muestra.txt"
+  ],
+  "bytes": 28716,
+  "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 2.737125ms }",
+  "cols": 100,
+  "duracion_s": 5.247019334,
+  "entradas": [
+    {
+      "bytes": "30G",
+      "pausa_ms": 2000
+    },
+    {
+      "bytes": "ihola ñandú 中文 😀 ESC",
+      "pausa_ms": 500
+    },
+    {
+      "bytes": ":set number^M",
+      "pausa_ms": 500
+    },
+    {
+      "bytes": ":vsplit^M",
+      "pausa_ms": 500
+    },
+    {
+      "bytes": ":qa!^M",
+      "pausa_ms": 700
+    }
+  ],
+  "grabado": "SystemTime { tv_sec: 1795383340, tv_nsec: 204738000 }",
+  "home_aislado": true,
+  "nombre": "nvim",
+  "programa": "/opt/homebrew/bin/nvim",
+  "puntos_de_control": [
+    12210,
+    12668,
+    13250,
+    19914,
+    28462,
+    28716
+  ],
+  "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+  "respuestas_del_terminal": [
+    "ESC[?69;0$yESC[?2026;2$yESC[?2027;0$yESC[?2031;0$yESC[?2048;0$yESC[?0uESC[?6cESC[0n",
+    "ESC[0n",
+    "ESC[?6c",
+    "ESC[?6c"
+  ],
+  "rows": 30
+}

@@ -1,0 +1,129 @@
+{
+  "medida": "M1 seguimiento del estado Kitty (especificación: Progressive enhancement)",
+  "resultado": {
+    "alacritty": {
+      "detalle": [
+        {
+          "esperado": 0,
+          "obtenido": 0,
+          "paso": "inicio"
+        },
+        {
+          "esperado": 1,
+          "obtenido": 1,
+          "paso": "CSI > 1 u (push)"
+        },
+        {
+          "esperado": 31,
+          "obtenido": 31,
+          "paso": "CSI > 31 u (push)"
+        },
+        {
+          "esperado": 1,
+          "obtenido": 1,
+          "paso": "CSI < u (pop)"
+        },
+        {
+          "esperado": 9,
+          "obtenido": 9,
+          "paso": "CSI = 8 ; 2 u (set bits)"
+        },
+        {
+          "esperado": 8,
+          "obtenido": 8,
+          "paso": "CSI = 1 ; 3 u (reset bits)"
+        },
+        {
+          "esperado": 5,
+          "obtenido": 5,
+          "paso": "CSI = 5 u (asignar)"
+        },
+        {
+          "esperado": 0,
+          "obtenido": 0,
+          "paso": "entrar en pantalla alternativa"
+        },
+        {
+          "esperado": 3,
+          "obtenido": 3,
+          "paso": "CSI > 3 u en la alternativa"
+        },
+        {
+          "esperado": 5,
+          "obtenido": 1,
+          "paso": "salir de la alternativa"
+        },
+        {
+          "esperado": 0,
+          "obtenido": 0,
+          "paso": "CSI < 10 u (vaciar la pila)"
+        }
+      ],
+      "ok": 10,
+      "pasos": 11,
+      "respuesta_consulta": "ESC[?0u"
+    },
+    "ghostty": {
+      "detalle": [
+        {
+          "esperado": 0,
+          "obtenido": 0,
+          "paso": "inicio"
+        },
+        {
+          "esperado": 1,
+          "obtenido": 1,
+          "paso": "CSI > 1 u (push)"
+        },
+        {
+          "esperado": 31,
+          "obtenido": 31,
+          "paso": "CSI > 31 u (push)"
+        },
+        {
+          "esperado": 1,
+          "obtenido": 1,
+          "paso": "CSI < u (pop)"
+        },
+        {
+          "esperado": 9,
+          "obtenido": 9,
+          "paso": "CSI = 8 ; 2 u (set bits)"
+        },
+        {
+          "esperado": 8,
+          "obtenido": 8,
+          "paso": "CSI = 1 ; 3 u (reset bits)"
+        },
+        {
+          "esperado": 5,
+          "obtenido": 5,
+          "paso": "CSI = 5 u (asignar)"
+        },
+        {
+          "esperado": 0,
+          "obtenido": 0,
+          "paso": "entrar en pantalla alternativa"
+        },
+        {
+          "esperado": 3,
+          "obtenido": 3,
+          "paso": "CSI > 3 u en la alternativa"
+        },
+        {
+          "esperado": 5,
+          "obtenido": 5,
+          "paso": "salir de la alternativa"
+        },
+        {
+          "esperado": 0,
+          "obtenido": 0,
+          "paso": "CSI < 10 u (vaciar la pila)"
+        }
+      ],
+      "ok": 11,
+      "pasos": 11,
+      "respuesta_consulta": "ESC[?0u"
+    }
+  }
+}

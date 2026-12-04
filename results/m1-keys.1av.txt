@@ -1,0 +1,2 @@
+[M1] alacritty  normativos 141/141  todos 146/146
+[M1] ghostty    normativos 120/141  todos 125/146

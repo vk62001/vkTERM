@@ -1,0 +1,180 @@
+{
+  "medida": "U5 CPU en reposo",
+  "interfaz": "iced",
+  "motor": "libghostty-vt 1.0.1",
+  "condiciones": "dos shells de inicio de sesión ($SHELL -l) en reposo, sin teclas; ventana sin tocar",
+  "metodo": "ps -o time (CPU acumulada, usuario + sistema) del proceso de la interfaz al principio y al final; % = ΔCPU / Δreloj",
+  "calentamiento_s": 10,
+  "duracion_s": 60.09,
+  "cpu_media_app_pct": 0.0,
+  "cpu_media_hijos_pct": 0.0,
+  "cpu_app_por_tramo_de_5s_pct": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "procesos_hijos": [
+    "vkterm-reaper",
+    "zsh"
+  ],
+  "umbral": "≤ 2 % de CPU media",
+  "cumple": true,
+  "cierre": {
+    "terminado_por": "SIGTERM",
+    "descendientes_vivos_3s_despues": []
+  },
+  "muestras": [
+    {
+      "t": 10.145589375,
+      "app_rss_kib": 107088,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 19472,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 15.230290625,
+      "app_rss_kib": 107088,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 19472,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 20.309608875,
+      "app_rss_kib": 107088,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 19472,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 25.396106458,
+      "app_rss_kib": 107088,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 19472,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 30.48476925,
+      "app_rss_kib": 107088,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 19472,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 35.569637458,
+      "app_rss_kib": 107104,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 19472,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 40.654952291,
+      "app_rss_kib": 104368,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 16496,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 45.73984375,
+      "app_rss_kib": 102640,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 16272,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 50.8254955,
+      "app_rss_kib": 102640,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 16272,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 55.914847916,
+      "app_rss_kib": 101728,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 16272,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 61.005389125,
+      "app_rss_kib": 101728,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 16272,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 66.091407666,
+      "app_rss_kib": 100592,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 16272,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    },
+    {
+      "t": 70.233985666,
+      "app_rss_kib": 100592,
+      "app_cpu_s": 0.36,
+      "hijos_rss_kib": 16272,
+      "hijos_cpu_s": 0.26,
+      "hijos": [
+        "vkterm-reaper",
+        "zsh"
+      ]
+    }
+  ]
+}

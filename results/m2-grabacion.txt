@@ -1,0 +1,7 @@
+[grabado] vim         15363 bytes, 7 puntos de control
+[grabado] less        16899 bytes, 6 puntos de control
+[grabado] man          5735 bytes, 4 puntos de control
+[grabado] nvim        28716 bytes, 6 puntos de control
+[grabado] claude       5515 bytes, 4 puntos de control
+[grabado] codex         377 bytes, 4 puntos de control
+[grabado] codex        1893 bytes, 4 puntos de control

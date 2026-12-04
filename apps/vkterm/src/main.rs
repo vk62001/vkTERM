@@ -1,0 +1,2034 @@
+//! vkTERM 2: terminal diario con pestañas y divisiones que, con `vkterm2 CARPETA`, convierte
+//! una pestaña en un IDE como VS Code (explorador, editor, Shell, Claude Code y Codex).
+//!
+//! Piezas: `vkterm-model` es la única autoridad (pestañas, disposición, foco, atajos);
+//! `vkterm-mux` tiene los terminales vivos (PTY + libghostty-vt); esta app dibuja con
+//! iced 0.14 y aplica los efectos del modelo.
+
+mod actions;
+mod config;
+mod editor;
+mod explorer;
+mod files;
+mod focus_area;
+mod fuzzy;
+mod ipc;
+mod keys;
+#[cfg(target_os = "macos")]
+mod macos;
+mod palette;
+mod render;
+mod router;
+mod script;
+mod search;
+mod session;
+mod split;
+mod term_view;
+mod theme;
+
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+use iced::advanced::input_method;
+use iced::futures::channel::mpsc;
+use iced::futures::{SinkExt, StreamExt};
+use iced::keyboard;
+use iced::widget::{Space, button, column, container, mouse_area, row, scrollable, stack, text, text_editor, text_input};
+use iced::{Alignment, Border, Color, Element, Font, Length, Padding, Point, Subscription, Task, window};
+use vkterm_model::{Command, Cwd, Effect, KeyResult, Keymap, Layout, Model, PaneId, Role, Tab};
+use vkterm_mux::{Mux, TermId, TermSpec};
+use vkterm_term::key::{Action, Code, KeyEvent, Mods};
+use vkterm_term::mouse::{MouseEvent, MouseTracking};
+use vkterm_term::screen::{CursorState, Screen};
+use vkterm_term::Scrollbar;
+
+use crate::config::{Settings, State};
+use crate::editor::Editor;
+use crate::explorer::{Explorer, Git};
+use crate::focus_area::FocusArea;
+use crate::palette::{Item, Kind, Palette, Pick};
+use crate::render::{CellPos, Frame, Selection};
+use crate::router::Router;
+use crate::split::Split;
+use crate::term_view::TermView;
+use crate::theme::Theme;
+
+static WAKE: Mutex<Option<mpsc::Sender<()>>> = Mutex::new(None);
+static INITIAL_FOLDER: OnceLock<Option<PathBuf>> = OnceLock::new();
+
+fn wake() {
+    if let Some(tx) = WAKE.lock().unwrap().as_mut() {
+        let _ = tx.try_send(());
+    }
+}
+
+fn waker() -> Arc<dyn Fn() + Send + Sync> {
+    Arc::new(wake)
+}
+
+/// Lo que se ve en cada panel.
+pub enum View {
+    Terminal(TermId),
+    /// Terminal del IDE sin programa (agente sin lanzar o que terminó).
+    Stopped,
+    Explorer(Explorer),
+    Editor(Editor),
+}
+
+/// Resultado del enrutador de teclado.
+pub enum Routed {
+    Forward,
+    Capture(Vec<Message>),
+}
+
+#[derive(Debug, Clone)]
+pub enum Message {
+    Wake,
+    Tick,
+    Run(Command),
+    Focus(PaneId),
+    SetRatio(Vec<bool>, f32),
+    Clipboard(Option<String>),
+    PasteConfirm(bool),
+    SelectTab(usize),
+    CloseTab(usize),
+    ExplorerClick(PaneId, PathBuf),
+    ExplorerKey(PaneId, Code),
+    EditorAction(PaneId, text_editor::Action),
+    EditorTab(PaneId, usize),
+    EditorCloseTab(PaneId, usize),
+    PaletteQuery(String),
+    PaletteMove(i32),
+    PaletteAccept,
+    PaletteClick(usize),
+    PaletteClose,
+    Dialog(bool),
+    ContextMenu(PaneId, Point),
+    Start(PaneId),
+    CloseRequested(window::Id),
+    ScriptTick,
+    Shot(String, window::Screenshot),
+    FindQuery(String),
+    FindStep(i32),
+    FindClose,
+    ExplorerMenu(PaneId, PathBuf),
+    MenuPick(actions::MenuAction),
+    MenuClose,
+    MenuNothing,
+    PromptInput(String),
+    PromptSubmit,
+    PromptClose,
+    /// La ventana se abrió (ya existe el menú de la app).
+    WindowOpened,
+}
+
+#[derive(Clone, Debug)]
+enum DialogAction {
+    CloseDoc(PaneId, usize),
+    CloseFolder,
+    CloseTab,
+    Quit,
+}
+
+struct Dialog {
+    text: String,
+    confirm: String,
+    action: DialogAction,
+}
+
+/// Barra de búsqueda (⌘F) de un terminal o del editor.
+struct FindBar {
+    pane: PaneId,
+    query: String,
+    input: iced::widget::Id,
+    /// Terminal: resultado del motor.
+    result: RefCell<vkterm_term::Find>,
+    /// Editor: coincidencias (línea, columna inicial y final en bytes) y la actual.
+    hits: Vec<(usize, usize, usize)>,
+    current: Option<usize>,
+}
+
+pub struct App {
+    pub model: RefCell<Model>,
+    pub mux: RefCell<Mux>,
+    views: HashMap<PaneId, View>,
+    pub theme: Theme,
+    settings: Settings,
+    state: State,
+    pub font: Font,
+    pub font_size: f32,
+    cell: Cell<Option<(f32, f32)>>,
+    pub mods: Cell<Mods>,
+    pub window_focused: Cell<bool>,
+    pub preedit: RefCell<String>,
+    screens: RefCell<HashMap<PaneId, Screen>>,
+    selections: RefCell<HashMap<PaneId, Selection>>,
+    grids: RefCell<HashMap<PaneId, (u16, u16)>>,
+    pending_paste: Option<(PaneId, String)>,
+    palette: Option<Palette>,
+    dialog: Option<Dialog>,
+    find: Option<FindBar>,
+    menu: Option<actions::Menu>,
+    prompt: Option<actions::Prompt>,
+    cursor_pos: Cell<Point>,
+    pub window_size: Cell<iced::Size>,
+    bg_notices: Arc<Mutex<Vec<String>>>,
+    pending_open: Option<PathBuf>,
+    notice: Option<(String, Instant)>,
+    ipc: ipc::Queue,
+    socket: Option<PathBuf>,
+    script: Option<script::Script>,
+    /// IDE de la sesión anterior cuya carpeta aún no existe.
+    pending_ide: Vec<session::PendingIde>,
+    /// Lo último que se guardó del estado (para no reescribirlo si no cambió).
+    saved_state: String,
+    /// «Salir» del menú de macOS ya pasa por la app.
+    menu_ready: bool,
+    /// Un guion espera una captura (sus pasos se detienen).
+    shooting: bool,
+}
+
+fn leak_font(name: &str) -> Font {
+    Font::with_name(Box::leak(name.to_string().into_boxed_str()))
+}
+
+fn main() -> iced::Result {
+    let args: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with("-psn")).collect();
+    match args.first().map(String::as_str) {
+        Some("-h" | "--help") => {
+            println!("vkTERM 2 {}\n\nUso:\n  vkterm2            abre la app\n  vkterm2 CARPETA    abre la carpeta como IDE (desde un panel de vkTERM 2, en esa pestaña)", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Some("-V" | "--version") => {
+            println!("vkTERM 2 {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        _ => {}
+    }
+    let folder = args.first().map(|a| {
+        let p = PathBuf::from(a);
+        let p = if p.is_absolute() { p } else { std::env::current_dir().unwrap_or_default().join(p) };
+        p.canonicalize().unwrap_or(p)
+    });
+    if let Some(f) = &folder {
+        if !f.is_dir() {
+            eprintln!("vkterm2: {} no es una carpeta", f.display());
+            std::process::exit(1);
+        }
+        let pane = std::env::var("VKTERM2_PANE").ok().and_then(|p| p.parse().ok());
+        let sock = std::env::var_os("VKTERM2_SOCKET").map(PathBuf::from).unwrap_or_else(config::socket_path);
+        if ipc::send(&sock, &ipc::Request { pane, path: f.clone() }).is_ok() {
+            return Ok(());
+        }
+        if pane.is_some() {
+            eprintln!("vkterm2: no se pudo hablar con la app ({})", sock.display());
+            std::process::exit(1);
+        }
+    }
+    let _ = INITIAL_FOLDER.set(folder);
+    let settings = Settings::load();
+    iced::application(App::new, App::update, App::view)
+        .title(App::title)
+        .subscription(App::subscription)
+        .theme(App::iced_theme)
+        .window(window_settings())
+        .exit_on_close_request(false)
+        .default_font(leak_font(&settings.font_family))
+        .run()
+}
+
+/// Tamaño y posición de la ventana; `VKTERM2_WINDOW=x,y,ancho,alto` la coloca (pruebas).
+fn window_settings() -> window::Settings {
+    let mut w = window::Settings { size: iced::Size::new(1280.0, 800.0), min_size: Some(iced::Size::new(480.0, 300.0)), ..Default::default() };
+    if let Some(v) = std::env::var("VKTERM2_WINDOW").ok().map(|s| s.split(',').filter_map(|x| x.trim().parse::<f32>().ok()).collect::<Vec<_>>()) {
+        if v.len() == 4 {
+            w.position = window::Position::Specific(Point::new(v[0], v[1]));
+            w.size = iced::Size::new(v[2], v[3]);
+        }
+    }
+    w
+}
+
+impl App {
+    fn new() -> (App, Task<Message>) {
+        let settings = Settings::load();
+        let state = State::load();
+        let theme = Theme::load(&settings.theme);
+        let reaper = std::env::current_exe().ok().map(|e| e.with_file_name("vkterm-reaper")).filter(|p| p.exists());
+        let mux = Mux::new(reaper.as_deref(), waker());
+        let queue: ipc::Queue = Default::default();
+        let sock = config::socket_path();
+        let socket = ipc::serve(&sock, queue.clone(), waker()).ok().map(|_| sock);
+        let mut app = App {
+            model: RefCell::new(Model::new(Keymap::default_for(cfg!(target_os = "macos")))),
+            mux: RefCell::new(mux),
+            views: HashMap::new(),
+            font: leak_font(&settings.font_family),
+            font_size: settings.font_size,
+            theme,
+            settings,
+            state,
+            cell: Cell::new(None),
+            mods: Cell::new(Mods::NONE),
+            window_focused: Cell::new(true),
+            preedit: RefCell::new(String::new()),
+            screens: Default::default(),
+            selections: Default::default(),
+            grids: Default::default(),
+            pending_paste: None,
+            palette: None,
+            dialog: None,
+            find: None,
+            menu: None,
+            prompt: None,
+            cursor_pos: Cell::new(Point::ORIGIN),
+            window_size: Cell::new(iced::Size::new(1280.0, 800.0)),
+            bg_notices: Default::default(),
+            pending_open: None,
+            notice: None,
+            ipc: queue,
+            socket,
+            script: None,
+            pending_ide: Vec::new(),
+            saved_state: String::new(),
+            menu_ready: false,
+            shooting: false,
+        };
+        app.patch_menu();
+        if let Some(path) = std::env::var_os("VKTERM2_SCRIPT") {
+            match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| script::parse(&t)) {
+                Ok(steps) => app.script = Some(script::Script { steps, next: 0, at: Instant::now() + Duration::from_millis(800) }),
+                Err(e) => eprintln!("[guion] {e}"),
+            }
+        }
+        if app.socket.is_none() {
+            app.note("Ya hay otro vkTERM 2 abierto: «vkterm2 CARPETA» irá a ese");
+        }
+        let restored = app.restore_session();
+        let had_session = restored.is_some();
+        let mut tasks = match restored {
+            Some(t) => vec![t],
+            None => {
+                let fx = app.model.get_mut().start(Cwd::Home);
+                vec![app.apply(fx)]
+            }
+        };
+        if let Some(Some(folder)) = INITIAL_FOLDER.get() {
+            // Sin sesión, la primera pestaña pasa a ser el IDE; con sesión, una nueva.
+            let origin = if had_session { None } else { app.model.get_mut().focus() };
+            tasks.push(app.open_folder_from(origin, folder));
+        }
+        (app, Task::batch(tasks))
+    }
+
+    fn title(&self) -> String {
+        match self.model.borrow().tab() {
+            Some(t) => format!("{} — vkTERM", self.tab_title(t)),
+            None => "vkTERM".into(),
+        }
+    }
+
+    fn iced_theme(&self) -> iced::Theme {
+        self.theme.iced()
+    }
+
+    fn subscription(&self) -> Subscription<Message> {
+        let wake = Subscription::run(|| {
+            iced::stream::channel(16, async |mut out: mpsc::Sender<Message>| {
+                let (tx, mut rx) = mpsc::channel::<()>(1);
+                *WAKE.lock().unwrap() = Some(tx);
+                while rx.next().await.is_some() {
+                    let _ = out.send(Message::Wake).await;
+                }
+            })
+        });
+        let mut subs = vec![wake, window::open_events().map(|_| Message::WindowOpened), window::close_requests().map(Message::CloseRequested), iced::time::every(Duration::from_secs(3)).map(|_| Message::Tick)];
+        if self.script.is_some() && !self.shooting {
+            subs.push(iced::time::every(Duration::from_millis(50)).map(|_| Message::ScriptTick));
+        }
+        Subscription::batch(subs)
+    }
+
+    fn patch_menu(&mut self) {
+        #[cfg(target_os = "macos")]
+        if !self.menu_ready {
+            self.menu_ready = macos::quit_through_app();
+        }
+    }
+
+    fn note(&mut self, s: impl Into<String>) {
+        self.notice = Some((s.into(), Instant::now()));
+    }
+
+    // ------------------------------------------------------------------ lo que usan los widgets
+
+    pub fn cell(&self) -> (f32, f32) {
+        if let Some(c) = self.cell.get() {
+            return c;
+        }
+        let c = term_view::measure_cell(self.font, self.font_size);
+        self.cell.set(Some(c));
+        c
+    }
+
+    pub fn grid(&self, pane: PaneId) -> (u16, u16) {
+        self.grids.borrow().get(&pane).copied().unwrap_or((80, 24))
+    }
+
+    pub fn term_of(&self, pane: PaneId) -> Option<TermId> {
+        match self.views.get(&pane) {
+            Some(View::Terminal(t)) => Some(*t),
+            _ => None,
+        }
+    }
+
+    pub fn resize_pane(&self, pane: PaneId, cols: u16, rows: u16) {
+        self.grids.borrow_mut().insert(pane, (cols, rows));
+        if let Some(t) = self.term_of(pane) {
+            let (cw, ch) = self.cell();
+            if let Some(term) = self.mux.borrow_mut().get_mut(t) {
+                term.resize(cols, rows, cw.round() as u32, ch.round() as u32);
+            }
+        }
+    }
+
+    pub fn focused_pane(&self) -> Option<PaneId> {
+        self.model.borrow().focus()
+    }
+
+    pub fn overlay_closed(&self) -> bool {
+        self.palette.is_none() && self.dialog.is_none() && self.menu.is_none() && self.prompt.is_none()
+    }
+
+    pub fn cursor_of(&self, pane: PaneId) -> Option<CursorState> {
+        self.screens.borrow().get(&pane).map(|s| s.cursor)
+    }
+
+    fn with_term<R>(&self, pane: PaneId, f: impl FnOnce(&vkterm_mux::Terminal) -> R) -> Option<R> {
+        let t = self.term_of(pane)?;
+        let mux = self.mux.borrow();
+        mux.get(t).map(f)
+    }
+
+    pub fn mouse_reporting(&self, pane: PaneId) -> bool {
+        self.with_term(pane, |t| t.modes().mouse.tracking != MouseTracking::None).unwrap_or(false)
+    }
+
+    pub fn alt_screen(&self, pane: PaneId) -> bool {
+        self.with_term(pane, |t| t.modes().alt_screen).unwrap_or(false)
+    }
+
+    pub fn send_mouse(&self, pane: PaneId, ev: MouseEvent) {
+        self.with_term(pane, |t| {
+            let bytes = t.with_engine(|e| e.encode_mouse(&ev));
+            t.write(bytes);
+        });
+    }
+
+    pub fn send_key(&self, pane: PaneId, ev: &KeyEvent) {
+        self.with_term(pane, |t| {
+            let bytes = t.with_engine(|e| e.encode_key(ev));
+            t.write(bytes);
+        });
+    }
+
+    /// Escribir en un terminal: fuera la selección y la vista vuelve abajo.
+    fn on_terminal_input(&self, pane: PaneId) {
+        self.selections.borrow_mut().remove(&pane);
+        self.with_term(pane, |t| {
+            if t.with_engine(|e| e.scrollbar()).is_some_and(|s| !s.at_bottom()) {
+                t.with_engine(|e| e.scroll_to_bottom());
+                t.touch();
+            }
+        });
+    }
+
+    pub fn with_screen<R>(&self, pane: PaneId, f: impl FnOnce(&Screen) -> R) -> Option<R> {
+        self.screens.borrow().get(&pane).map(f)
+    }
+
+    pub fn selection(&self, pane: PaneId) -> Option<Selection> {
+        self.selections.borrow().get(&pane).copied()
+    }
+
+    pub fn set_selection(&self, pane: PaneId, sel: Option<Selection>) {
+        match sel {
+            Some(s) => self.selections.borrow_mut().insert(pane, s),
+            None => self.selections.borrow_mut().remove(&pane),
+        };
+    }
+
+    pub fn scroll(&self, pane: PaneId, delta: isize) {
+        self.with_term(pane, |t| {
+            t.with_engine(|e| e.scroll_viewport(delta));
+            t.touch();
+        });
+        self.selections.borrow_mut().remove(&pane);
+    }
+
+    /// Instantánea y plan de dibujo de un terminal.
+    pub fn frame_of(&self, pane: PaneId, focused: bool) -> Option<(Frame, Option<CursorState>, Option<Scrollbar>)> {
+        let t = self.term_of(pane)?;
+        let mux = self.mux.borrow();
+        let term = mux.get(t)?;
+        let mut screens = self.screens.borrow_mut();
+        let screen = screens.entry(pane).or_default();
+        term.snapshot(screen);
+        let scrollbar = term.with_engine(|e| e.scrollbar());
+        let at_bottom = scrollbar.is_none_or(|s| s.at_bottom());
+        let mut frame = Frame::default();
+        let sel = self.selections.borrow().get(&pane).copied();
+        render::plan(screen, focused, at_bottom, sel.as_ref(), &self.theme.term, self.theme.selection, &mut frame);
+        Some((frame, at_bottom.then_some(screen.cursor), scrollbar))
+    }
+
+    pub fn pending_paste_lines(&self, pane: PaneId) -> Option<usize> {
+        self.pending_paste.as_ref().filter(|(p, _)| *p == pane).map(|(_, t)| t.lines().count().max(1))
+    }
+
+    /// Atenuar los paneles sin foco cuando hay más de uno a la vista.
+    pub fn dim_unfocused(&self) -> bool {
+        self.theme.dim && self.model.borrow().tab().is_some_and(|t| t.layout().panes().len() > 1)
+    }
+
+    pub fn route_key(&self, k: &keyboard::Event) -> Routed {
+        // Con un guion en marcha, el teclado real no cuenta (la ventana de prueba puede
+        // quedar delante de lo que la persona está usando).
+        if self.script.is_some() {
+            return Routed::Capture(vec![]);
+        }
+        let ev = match k {
+            keyboard::Event::KeyPressed { key, modified_key, physical_key, modifiers, text, repeat, .. } => {
+                keys::key_event(key, modified_key, physical_key, *modifiers, text.as_deref(), if *repeat { Action::Repeat } else { Action::Press })
+            }
+            keyboard::Event::KeyReleased { key, modified_key, physical_key, modifiers, .. } => keys::key_event(key, modified_key, physical_key, *modifiers, None, Action::Release),
+            keyboard::Event::ModifiersChanged(m) => {
+                self.mods.set(keys::mods(*m));
+                return Routed::Forward;
+            }
+        };
+        self.route_key_event(ev)
+    }
+
+    /// La misma ruta para las teclas reales y las del guion.
+    pub fn route_key_event(&self, ev: KeyEvent) -> Routed {
+        let press = ev.action != Action::Release;
+        if self.dialog.is_some() {
+            return Routed::Capture(match ev.code {
+                Code::Enter if press => vec![Message::Dialog(true)],
+                Code::Escape if press => vec![Message::Dialog(false)],
+                _ => vec![],
+            });
+        }
+        if self.prompt.is_some() {
+            if press {
+                match ev.code {
+                    Code::Escape => return Routed::Capture(vec![Message::PromptClose]),
+                    Code::Enter => return Routed::Capture(vec![Message::PromptSubmit]),
+                    _ => {}
+                }
+            }
+            return Routed::Forward;
+        }
+        if self.menu.is_some() {
+            return Routed::Capture(if press && ev.code == Code::Escape { vec![Message::MenuClose] } else { vec![] });
+        }
+        if self.palette.is_some() {
+            if press {
+                match ev.code {
+                    Code::Escape => return Routed::Capture(vec![Message::PaletteClose]),
+                    Code::ArrowUp => return Routed::Capture(vec![Message::PaletteMove(-1)]),
+                    Code::ArrowDown => return Routed::Capture(vec![Message::PaletteMove(1)]),
+                    Code::Enter => return Routed::Capture(vec![Message::PaletteAccept]),
+                    _ => {}
+                }
+            }
+            return Routed::Forward;
+        }
+        let focus = self.focused_pane();
+        // Barra de búsqueda abierta: lo que se escribe es la búsqueda. El panel conserva el
+        // foco, así el editor sigue mostrando la coincidencia seleccionada.
+        if let Some(f) = self.find.as_ref().filter(|f| Some(f.pane) == focus) {
+            if !ev.mods.intersects(Mods::SUPER | Mods::CTRL) {
+                if !press || ev.composing {
+                    return Routed::Capture(vec![]);
+                }
+                return Routed::Capture(match ev.code {
+                    Code::Enter => vec![Message::FindStep(if ev.mods.contains(Mods::SHIFT) { -1 } else { 1 })],
+                    Code::Escape => vec![Message::FindClose],
+                    Code::Backspace => {
+                        let mut q = f.query.clone();
+                        q.pop();
+                        vec![Message::FindQuery(q)]
+                    }
+                    _ => match ev.printable_text() {
+                        Some(t) => vec![Message::FindQuery(format!("{}{t}", f.query))],
+                        None => vec![],
+                    },
+                });
+            }
+        }
+        if let Some((p, _)) = &self.pending_paste {
+            if Some(*p) == focus {
+                return Routed::Capture(match ev.code {
+                    Code::Enter if press => vec![Message::PasteConfirm(true)],
+                    Code::Escape if press => vec![Message::PasteConfirm(false)],
+                    _ => vec![],
+                });
+            }
+        }
+        let result = self.model.borrow_mut().key(&ev);
+        let view = focus.and_then(|p| self.views.get(&p));
+        match result {
+            KeyResult::Run(cmd) => Routed::Capture(vec![Message::Run(cmd)]),
+            KeyResult::Swallow => Routed::Capture(vec![]),
+            KeyResult::Unbound => {
+                if matches!(view, Some(View::Editor(_))) {
+                    Routed::Forward
+                } else {
+                    Routed::Capture(vec![])
+                }
+            }
+            KeyResult::Pass => match (focus, view) {
+                // Una tecla muerta no llega al programa: el IME confirma el carácter compuesto.
+                (Some(_), Some(View::Terminal(_))) if ev.composing => Routed::Capture(vec![]),
+                (Some(p), Some(View::Terminal(_))) => {
+                    if press && !ev.code.is_modifier() {
+                        self.on_terminal_input(p);
+                    }
+                    self.send_key(p, &ev);
+                    Routed::Capture(vec![])
+                }
+                (Some(p), Some(View::Explorer(_))) => Routed::Capture(if press { vec![Message::ExplorerKey(p, ev.code)] } else { vec![] }),
+                (_, Some(View::Editor(_))) => Routed::Forward,
+                _ => Routed::Capture(vec![]),
+            },
+        }
+    }
+
+    pub fn route_ime(&self, e: &input_method::Event) -> Routed {
+        if self.script.is_some() {
+            return Routed::Capture(vec![]);
+        }
+        let Some(p) = self.focused_pane() else { return Routed::Forward };
+        if let Some(f) = self.find.as_ref().filter(|f| f.pane == p) {
+            return Routed::Capture(match e {
+                input_method::Event::Commit(t) if !t.is_empty() => vec![Message::FindQuery(format!("{}{t}", f.query))],
+                _ => vec![],
+            });
+        }
+        if !self.overlay_closed() || !matches!(self.views.get(&p), Some(View::Terminal(_))) {
+            return Routed::Forward;
+        }
+        match e {
+            input_method::Event::Preedit(t, _) => {
+                *self.preedit.borrow_mut() = t.clone();
+                Routed::Capture(vec![])
+            }
+            input_method::Event::Commit(t) => {
+                self.preedit.borrow_mut().clear();
+                if !t.is_empty() {
+                    self.on_terminal_input(p);
+                    self.with_term(p, |term| term.write(t.as_bytes().to_vec()));
+                }
+                Routed::Capture(vec![])
+            }
+            _ => Routed::Forward,
+        }
+    }
+
+    // ------------------------------------------------------------------ actualización
+
+    fn update(&mut self, msg: Message) -> Task<Message> {
+        // Lo antes posible: un ⌘Q justo al abrir la app iba a cerrarla sin preguntar.
+        self.patch_menu();
+        match msg {
+            Message::Wake => self.on_wake(),
+            Message::Tick => {
+                for v in self.views.values_mut() {
+                    if let View::Explorer(e) = v {
+                        e.refresh();
+                        e.refresh_git(waker());
+                    }
+                }
+                if self.notice.as_ref().is_some_and(|(_, t)| t.elapsed() > Duration::from_secs(6)) {
+                    self.notice = None;
+                }
+                self.patch_menu();
+                let task = self.open_pending_ides();
+                self.save_session();
+                task
+            }
+            Message::Run(cmd) => self.run(cmd),
+            Message::Focus(p) => {
+                let fx = self.model.get_mut().focus_pane(p);
+                self.apply(fx)
+            }
+            Message::SetRatio(path, r) => {
+                self.model.get_mut().set_ratio(&path, r);
+                Task::none()
+            }
+            Message::Clipboard(Some(t)) => self.paste(t),
+            Message::Clipboard(None) => Task::none(),
+            Message::PasteConfirm(yes) => {
+                if let Some((p, t)) = self.pending_paste.take() {
+                    if yes {
+                        self.paste_into(p, &t, true);
+                    }
+                }
+                Task::none()
+            }
+            Message::SelectTab(i) => {
+                let m = self.model.get_mut();
+                if i < m.tabs.len() && i != m.active {
+                    m.active = i;
+                    let fx = m.focus().map(|p| m.focus_pane(p)).unwrap_or_default();
+                    return self.apply(fx);
+                }
+                Task::none()
+            }
+            Message::CloseTab(i) => {
+                self.model.get_mut().active = i;
+                self.request_close_tab()
+            }
+            Message::ExplorerClick(p, path) => {
+                let fx = self.model.get_mut().focus_pane(p);
+                let mut open = None;
+                if let Some(View::Explorer(e)) = self.views.get_mut(&p) {
+                    e.selected = Some(path.clone());
+                    if path.is_dir() {
+                        e.toggle(&path);
+                    } else {
+                        open = Some(path);
+                    }
+                }
+                match open {
+                    Some(f) => self.open_file(&f),
+                    None => self.apply(fx),
+                }
+            }
+            Message::ExplorerKey(p, code) => {
+                let open = match self.views.get_mut(&p) {
+                    Some(View::Explorer(e)) => e.key(code),
+                    _ => None,
+                };
+                match open {
+                    Some(f) => self.open_file(&f),
+                    None => Task::none(),
+                }
+            }
+            Message::EditorAction(p, a) => {
+                let focus = if self.focused_pane() != Some(p) { self.model.get_mut().focus_pane(p) } else { Vec::new() };
+                if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
+                    ed.perform(a);
+                }
+                self.apply(focus)
+            }
+            Message::EditorTab(p, i) => {
+                if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
+                    ed.active = i.min(ed.docs.len().saturating_sub(1));
+                }
+                let fx = self.model.get_mut().focus_pane(p);
+                self.apply(fx)
+            }
+            Message::EditorCloseTab(p, i) => self.request_close_doc(p, i),
+            Message::PaletteQuery(q) => {
+                if self.palette.as_ref().is_some_and(|p| actions::is_live_search(p.kind)) {
+                    let items = self.search_items(&q);
+                    if let Some(pal) = self.palette.as_mut() {
+                        pal.items = items;
+                    }
+                }
+                if let Some(pal) = self.palette.as_mut() {
+                    pal.set_query(q);
+                }
+                self.preview_theme();
+                Task::none()
+            }
+            Message::PaletteMove(d) => {
+                if let Some(pal) = self.palette.as_mut() {
+                    pal.move_by(d);
+                }
+                self.preview_theme();
+                Task::none()
+            }
+            Message::PaletteClick(i) => {
+                if let Some(pal) = self.palette.as_mut() {
+                    pal.selected = i;
+                }
+                self.accept_palette()
+            }
+            Message::PaletteAccept => self.accept_palette(),
+            Message::PaletteClose => {
+                if let Some(id) = self.palette.take().and_then(|p| p.revert_theme) {
+                    self.set_theme(&id, false);
+                }
+                self.refocus()
+            }
+            Message::Dialog(yes) => {
+                let Some(d) = self.dialog.take() else { return Task::none() };
+                if !yes {
+                    return Task::none();
+                }
+                match d.action {
+                    DialogAction::CloseDoc(p, i) => {
+                        if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
+                            ed.close(i);
+                        }
+                        Task::none()
+                    }
+                    DialogAction::CloseFolder => {
+                        self.remember_folder();
+                        let fx = self.model.get_mut().run(Command::CloseFolder);
+                        self.apply(fx)
+                    }
+                    DialogAction::CloseTab => {
+                        let fx = self.model.get_mut().run(Command::CloseTab);
+                        self.apply(fx)
+                    }
+                    DialogAction::Quit => self.quit(),
+                }
+            }
+            Message::ContextMenu(p, at) => {
+                let fx = self.model.get_mut().focus_pane(p);
+                self.open_terminal_menu(at);
+                self.apply(fx)
+            }
+            Message::Start(p) => {
+                let mut fx = self.model.get_mut().focus_pane(p);
+                fx.extend(self.model.get_mut().run(Command::StartProgram));
+                self.apply(fx)
+            }
+            Message::CloseRequested(_) => self.request_quit(),
+            Message::ScriptTick => self.script_tick(),
+            Message::FindQuery(q) => {
+                if let Some(f) = self.find.as_mut() {
+                    f.query = q;
+                }
+                self.find_update(0)
+            }
+            Message::FindStep(d) => self.find_update(d),
+            Message::ExplorerMenu(p, path) => {
+                let fx = self.model.get_mut().focus_pane(p);
+                if let Some(View::Explorer(e)) = self.views.get_mut(&p) {
+                    e.selected = Some(path.clone());
+                }
+                self.open_explorer_menu(path);
+                self.apply(fx)
+            }
+            Message::MenuPick(a) => self.menu_pick(a),
+            Message::MenuClose => {
+                self.menu = None;
+                Task::none()
+            }
+            Message::MenuNothing | Message::WindowOpened => Task::none(),
+            Message::PromptInput(v) => {
+                if let Some(p) = self.prompt.as_mut() {
+                    p.value = v;
+                }
+                Task::none()
+            }
+            Message::PromptSubmit => self.prompt_submit(),
+            Message::PromptClose => {
+                self.prompt = None;
+                self.refocus()
+            }
+            Message::FindClose => {
+                if let Some(f) = self.find.take() {
+                    self.with_term(f.pane, |t| {
+                        t.with_engine(|e| e.find_clear());
+                        t.touch();
+                    });
+                }
+                self.refocus()
+            }
+            Message::Shot(path, shot) => {
+                self.shooting = false;
+                match script::save_png(&path, &shot.rgba, shot.size.width, shot.size.height) {
+                    Ok(()) => eprintln!("[guion] captura {path} ({}x{})", shot.size.width, shot.size.height),
+                    Err(e) => eprintln!("[guion] captura {path}: {e}"),
+                }
+                Task::none()
+            }
+        }
+    }
+
+    fn script_tick(&mut self) -> Task<Message> {
+        let Some(s) = self.script.as_mut() else { return Task::none() };
+        if Instant::now() < s.at {
+            return Task::none();
+        }
+        let Some(step) = s.steps.get(s.next).cloned() else {
+            self.script = None;
+            return Task::none();
+        };
+        s.next += 1;
+        eprintln!("[guion] {step:?}");
+        match step {
+            script::Step::Wait(ms) => {
+                s.at = Instant::now() + Duration::from_millis(ms);
+                Task::none()
+            }
+            script::Step::Key(ev) => match self.route_key_event(ev.clone()) {
+                Routed::Capture(msgs) => Task::batch(msgs.into_iter().map(|m| self.update(m)).collect::<Vec<_>>()),
+                Routed::Forward => self.script_forward(&ev),
+            },
+            script::Step::Type(t) => self.script_type(&t),
+            script::Step::Run(c) => self.run(c),
+            script::Step::Open(f) => {
+                let origin = self.focused_pane();
+                self.open_folder_from(origin, &f)
+            }
+            script::Step::File(f) => self.open_file(&f),
+            script::Step::Theme(id) => {
+                self.set_theme(&id, false);
+                Task::none()
+            }
+            // iced cambia el editor interno en cada recolocación: una captura tomada entre
+            // una recolocación y el dibujo siguiente sale sin el texto del editor. Se captura
+            // tras un rato sin mensajes del guion, cuando ya se ha dibujado todo.
+            script::Step::Shot(path) => {
+                self.shooting = true;
+                Task::future(tokio::time::sleep(Duration::from_millis(250)))
+                    .then(|_| window::latest().and_then(window::screenshot))
+                    .map(move |shot| Message::Shot(path.clone(), shot))
+            }
+            script::Step::ExplorerMenu(path) => {
+                // Sin ratón real, el menú sale donde estaría el puntero sobre el explorador.
+                self.cursor_pos.set(Point::new(60.0, 70.0));
+                let p = self.model.borrow().tab().and_then(|t| t.ide()).map(|i| i.explorer);
+                match p {
+                    Some(p) => self.update(Message::ExplorerMenu(p, path)),
+                    None => Task::none(),
+                }
+            }
+            script::Step::MenuPick(n) => match self.menu.as_ref().and_then(|m| m.items.get(n)).map(|(_, a)| a.clone()) {
+                Some(a) => self.update(Message::MenuPick(a)),
+                None => Task::none(),
+            },
+            script::Step::Quit => self.quit(),
+            script::Step::MenuQuit => {
+                #[cfg(target_os = "macos")]
+                macos::choose_quit();
+                Task::none()
+            }
+        }
+    }
+
+    /// Lo que haría un widget con la tecla que el enrutador le pasa (editor o paleta).
+    fn script_forward(&mut self, ev: &KeyEvent) -> Task<Message> {
+        use text_editor::{Action as A, Edit, Motion};
+        if self.palette.is_some() {
+            return Task::none();
+        }
+        let p = self.focused_pane();
+        if let Some(View::Editor(ed)) = p.and_then(|p| self.views.get_mut(&p)) {
+            let action = match (ev.code, ev.mods.contains(Mods::SUPER)) {
+                (Code::Enter, _) => Some(A::Edit(Edit::Enter)),
+                (Code::Backspace, _) => Some(A::Edit(Edit::Backspace)),
+                (Code::ArrowLeft, true) => Some(A::Move(Motion::Home)),
+                (Code::ArrowRight, true) => Some(A::Move(Motion::End)),
+                (Code::ArrowUp, _) => Some(A::Move(Motion::Up)),
+                (Code::ArrowDown, _) => Some(A::Move(Motion::Down)),
+                (Code::ArrowLeft, _) => Some(A::Move(Motion::Left)),
+                (Code::ArrowRight, _) => Some(A::Move(Motion::Right)),
+                _ => ev.text.as_ref().and_then(|t| t.chars().next()).map(|c| A::Edit(Edit::Insert(c))),
+            };
+            if let Some(a) = action {
+                ed.perform(a);
+            }
+        }
+        Task::none()
+    }
+
+    fn script_type(&mut self, t: &str) -> Task<Message> {
+        if let Some(p) = self.prompt.as_mut() {
+            p.value.push_str(t);
+            return Task::none();
+        }
+        if let Some(pal) = self.palette.as_mut() {
+            let q = format!("{}{t}", pal.query);
+            return self.update(Message::PaletteQuery(q));
+        }
+        if let Some(f) = self.find.as_ref().filter(|f| Some(f.pane) == self.focused_pane()) {
+            let q = format!("{}{t}", f.query);
+            return self.update(Message::FindQuery(q));
+        }
+        let Some(p) = self.focused_pane() else { return Task::none() };
+        match self.views.get_mut(&p) {
+            Some(View::Editor(ed)) => {
+                for c in t.chars() {
+                    ed.perform(text_editor::Action::Edit(if c == '\n' { text_editor::Edit::Enter } else { text_editor::Edit::Insert(c) }));
+                }
+            }
+            Some(View::Terminal(_)) => {
+                self.on_terminal_input(p);
+                let bytes = t.replace('\n', "\r").into_bytes();
+                self.with_term(p, |term| term.write(bytes));
+            }
+            _ => {}
+        }
+        Task::none()
+    }
+
+    fn on_wake(&mut self) -> Task<Message> {
+        let mut tasks = Vec::new();
+        #[cfg(target_os = "macos")]
+        if macos::QUIT_REQUESTED.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            tasks.push(self.request_quit());
+        }
+        let requests: Vec<ipc::Request> = std::mem::take(&mut *self.ipc.lock().unwrap());
+        for r in requests {
+            tasks.push(self.open_folder_from(r.pane, &r.path));
+        }
+        let exited: Vec<TermId> = self.mux.get_mut().exited();
+        for t in exited {
+            if let Some(p) = self.views.iter().find(|(_, v)| matches!(v, View::Terminal(x) if *x == t)).map(|(p, _)| *p) {
+                let fx = self.model.get_mut().exited(p);
+                tasks.push(self.apply(fx));
+            } else {
+                self.mux.get_mut().close(t);
+            }
+        }
+        for v in self.views.values_mut() {
+            if let View::Explorer(e) = v {
+                e.take_git();
+            }
+        }
+        let notices: Vec<String> = std::mem::take(&mut *self.bg_notices.lock().unwrap());
+        if !notices.is_empty() {
+            for n in notices {
+                self.note(n);
+            }
+            self.refresh_explorers();
+        }
+        Task::batch(tasks)
+    }
+
+    fn run(&mut self, cmd: Command) -> Task<Message> {
+        match cmd {
+            Command::CloseFolder if self.folder_needs_confirmation() => {
+                self.dialog = Some(Dialog {
+                    text: "Hay archivos sin guardar o programas en marcha en este IDE. ¿Cerrar la carpeta igualmente?".into(),
+                    confirm: "Cerrar la carpeta".into(),
+                    action: DialogAction::CloseFolder,
+                });
+                Task::none()
+            }
+            Command::CloseTab => self.request_close_tab(),
+            Command::Quit => self.request_quit(),
+            Command::CloseFolder => {
+                self.remember_folder();
+                let fx = self.model.get_mut().run(Command::CloseFolder);
+                self.apply(fx)
+            }
+            Command::GitChanges | Command::GitStageAll | Command::GitCommit | Command::GitPush | Command::GitPull => self.git_command(cmd),
+            Command::SearchFiles => {
+                if self.ide_folder().is_none() {
+                    self.note("⌘⇧F busca en la carpeta abierta: abre una con «vkterm2 CARPETA»");
+                    return Task::none();
+                }
+                self.open_palette(Kind::Search, Vec::new())
+            }
+            cmd => {
+                let fx = self.model.get_mut().run(cmd);
+                self.apply(fx)
+            }
+        }
+    }
+
+    /// Hay que preguntar antes de cerrar estos paneles.
+    fn panes_busy(&self, panes: &[PaneId]) -> bool {
+        let mux = self.mux.borrow();
+        panes.iter().any(|p| match self.views.get(p) {
+            Some(View::Terminal(t)) => mux.get(*t).is_some_and(|t| t.has_foreground_program()),
+            Some(View::Editor(e)) => e.any_dirty(),
+            _ => false,
+        })
+    }
+
+    fn folder_needs_confirmation(&self) -> bool {
+        let m = self.model.borrow();
+        let Some(ide) = m.tab().and_then(|t| t.ide()) else { return false };
+        self.panes_busy(&[ide.editor, ide.shell, ide.claude, ide.codex])
+    }
+
+    fn request_close_tab(&mut self) -> Task<Message> {
+        let panes = self.model.borrow().tab().map(|t| t.all_panes()).unwrap_or_default();
+        if self.panes_busy(&panes) {
+            self.dialog = Some(Dialog { text: "Esta pestaña tiene programas en marcha o archivos sin guardar. ¿Cerrarla igualmente?".into(), confirm: "Cerrar la pestaña".into(), action: DialogAction::CloseTab });
+            return Task::none();
+        }
+        let fx = self.model.get_mut().run(Command::CloseTab);
+        self.apply(fx)
+    }
+
+    /// ⌘Q, «Salir» del menú y el botón de cerrar: siempre se pregunta.
+    fn request_quit(&mut self) -> Task<Message> {
+        let panes: Vec<PaneId> = self.views.keys().copied().collect();
+        let text = if self.panes_busy(&panes) {
+            "Hay programas en marcha o archivos sin guardar. ¿Salir de vkTERM igualmente?"
+        } else {
+            "¿Salir de vkTERM? Tus pestañas se reabrirán la próxima vez."
+        };
+        self.dialog = Some(Dialog { text: text.into(), confirm: "Salir".into(), action: DialogAction::Quit });
+        Task::none()
+    }
+
+    fn quit(&mut self) -> Task<Message> {
+        self.save_session();
+        let mux = std::mem::replace(self.mux.get_mut(), Mux::new(None, waker()));
+        mux.shutdown();
+        if let Some(s) = &self.socket {
+            let _ = std::fs::remove_file(s);
+        }
+        iced::exit()
+    }
+
+    fn request_close_doc(&mut self, pane: PaneId, i: usize) -> Task<Message> {
+        if let Some(View::Editor(ed)) = self.views.get_mut(&pane) {
+            match ed.docs.get(i) {
+                Some(d) if d.dirty => {
+                    self.dialog = Some(Dialog { text: format!("{} tiene cambios sin guardar. ¿Cerrarlo y perderlos?", d.name()), confirm: "Cerrar sin guardar".into(), action: DialogAction::CloseDoc(pane, i) });
+                }
+                Some(_) => ed.close(i),
+                None => {}
+            }
+        }
+        Task::none()
+    }
+
+    fn spawn_spec(&self, pane: PaneId, role: Role, cwd: Cwd) -> TermSpec {
+        let cwd = match cwd {
+            Cwd::Home => None,
+            Cwd::SameAs(p) => self.with_term(p, |t| t.cwd()).flatten(),
+            Cwd::Folder(f) => Some(f),
+        };
+        let (cols, rows) = self.grids.borrow().get(&pane).copied().or_else(|| self.focused_pane().and_then(|p| self.grids.borrow().get(&p).copied())).unwrap_or((100, 30));
+        let mut env = vec![("VKTERM2_PANE".to_string(), pane.to_string())];
+        if let Some(s) = &self.socket {
+            env.push(("VKTERM2_SOCKET".into(), s.display().to_string()));
+        }
+        if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
+            let path = std::env::var("PATH").unwrap_or_default();
+            env.push(("PATH".into(), format!("{}:{path}", dir.display())));
+        }
+        TermSpec { command: role.command().map(|c| vec![c.to_string()]), cwd, env, cols, rows, colors: self.theme.term, scrollback: self.settings.scrollback_lines }
+    }
+
+    fn apply(&mut self, fx: Vec<Effect>) -> Task<Message> {
+        let mut tasks = Vec::new();
+        for e in fx {
+            match e {
+                Effect::Spawn { pane, role, cwd } => {
+                    let spec = self.spawn_spec(pane, role, cwd);
+                    match self.mux.get_mut().spawn(&spec) {
+                        Ok(t) => {
+                            self.views.insert(pane, View::Terminal(t));
+                        }
+                        Err(err) => {
+                            self.note(format!("No se pudo lanzar {}: {err}", role.command().unwrap_or("la shell")));
+                            self.views.insert(pane, View::Stopped);
+                            let more = self.model.get_mut().exited(pane);
+                            tasks.push(self.apply(more));
+                        }
+                    }
+                }
+                Effect::Close { pane } => {
+                    if let Some(View::Terminal(t)) = self.views.get(&pane) {
+                        self.mux.get_mut().close(*t);
+                    }
+                    self.screens.get_mut().remove(&pane);
+                    self.selections.get_mut().remove(&pane);
+                    if self.model.get_mut().role(pane).is_some() {
+                        self.views.insert(pane, View::Stopped);
+                    } else {
+                        self.views.remove(&pane);
+                        self.grids.get_mut().remove(&pane);
+                    }
+                    if self.pending_paste.as_ref().is_some_and(|(p, _)| *p == pane) {
+                        self.pending_paste = None;
+                    }
+                }
+                Effect::Open { pane, role: Role::Explorer, folder } => {
+                    let e = Explorer::new(folder);
+                    e.refresh_git(waker());
+                    self.views.insert(pane, View::Explorer(e));
+                }
+                Effect::Open { pane, .. } => {
+                    self.views.insert(pane, View::Editor(Editor::new()));
+                }
+                Effect::FocusChanged { pane } => {
+                    self.preedit.get_mut().clear();
+                    if let Some(View::Editor(ed)) = self.views.get(&pane) {
+                        tasks.push(iced::widget::operation::focus(ed.id.clone()));
+                    }
+                }
+                Effect::Ui(cmd) => tasks.push(self.ui(cmd)),
+                Effect::Notice(s) => self.note(s),
+                Effect::Quit => tasks.push(self.quit()),
+            }
+        }
+        Task::batch(tasks)
+    }
+
+    fn focused_view(&mut self) -> Option<(PaneId, &mut View)> {
+        let p = self.model.get_mut().focus()?;
+        self.views.get_mut(&p).map(|v| (p, v))
+    }
+
+    fn ide_editor_pane(&self) -> Option<PaneId> {
+        self.model.borrow().tab().and_then(|t| t.ide()).map(|i| i.editor)
+    }
+
+    fn ui(&mut self, cmd: Command) -> Task<Message> {
+        match cmd {
+            Command::Copy => {
+                let focus = self.focused_pane();
+                let text = match focus.and_then(|p| self.views.get(&p)) {
+                    Some(View::Editor(ed)) => ed.doc().and_then(|d| d.content.selection()),
+                    Some(View::Terminal(_)) => {
+                        let p = focus.unwrap();
+                        let sel = self.selection(p);
+                        sel.and_then(|s| self.with_screen(p, |scr| render::selection_text(scr, &s)))
+                    }
+                    _ => None,
+                };
+                match text.filter(|t| !t.is_empty()) {
+                    Some(t) => iced::clipboard::write(t),
+                    None => Task::none(),
+                }
+            }
+            Command::Paste => iced::clipboard::read().map(Message::Clipboard),
+            Command::SelectAll => {
+                let focus = self.focused_pane();
+                match focus.and_then(|p| self.views.get_mut(&p)) {
+                    Some(View::Editor(ed)) => ed.perform(text_editor::Action::SelectAll),
+                    Some(View::Terminal(_)) => {
+                        let p = focus.unwrap();
+                        let (cols, rows) = self.grid(p);
+                        self.set_selection(p, Some(Selection { anchor: CellPos { row: 0, col: 0 }, head: CellPos { row: rows.saturating_sub(1), col: cols.saturating_sub(1) } }));
+                    }
+                    _ => {}
+                }
+                Task::none()
+            }
+            Command::ClearScreen => {
+                if let Some(p) = self.focused_pane() {
+                    self.with_term(p, |t| t.write(b"\x0c".to_vec()));
+                }
+                Task::none()
+            }
+            Command::FontBigger | Command::FontSmaller | Command::FontReset => {
+                self.font_size = match cmd {
+                    Command::FontBigger => (self.font_size + 1.0).min(48.0),
+                    Command::FontSmaller => (self.font_size - 1.0).max(6.0),
+                    _ => Settings::default().font_size,
+                };
+                self.cell.set(None);
+                self.settings.font_size = self.font_size;
+                self.settings.save();
+                Task::none()
+            }
+            Command::Find => {
+                let Some(p) = self.focused_pane() else { return Task::none() };
+                let pane = match self.views.get(&p) {
+                    Some(View::Terminal(_)) => p,
+                    Some(View::Editor(_)) => p,
+                    _ => match self.ide_editor_pane() {
+                        Some(e) => e,
+                        None => return Task::none(),
+                    },
+                };
+                let id = match self.find.as_ref().filter(|f| f.pane == pane) {
+                    Some(f) => f.input.clone(),
+                    None => {
+                        // La selección actual del editor es la búsqueda inicial.
+                        let query = match self.views.get(&pane) {
+                            Some(View::Editor(ed)) => ed.doc().and_then(|d| d.content.selection()).filter(|s| !s.contains('\n')).unwrap_or_default(),
+                            _ => String::new(),
+                        };
+                        let input = iced::widget::Id::unique();
+                        self.find = Some(FindBar { pane, query, input: input.clone(), result: Default::default(), hits: Vec::new(), current: None });
+                        input
+                    }
+                };
+                let _ = id;
+                Task::batch([self.find_update(0), self.refocus()])
+            }
+            Command::CommandPalette | Command::ShowShortcuts => {
+                let ide = self.model.borrow().tab().is_some_and(|t| t.ide().is_some());
+                let km = self.model.borrow().keymap.clone();
+                let mut items = Vec::new();
+                for c in all_commands() {
+                    let shortcut = km.label_for(&c, ide).unwrap_or_default();
+                    if cmd == Command::ShowShortcuts && shortcut.is_empty() {
+                        continue;
+                    }
+                    items.push(Item { label: c.label(), detail: shortcut, pick: Pick::Run(c) });
+                }
+                self.open_palette(if cmd == Command::ShowShortcuts { Kind::Shortcuts } else { Kind::Commands }, items)
+            }
+            Command::QuickOpen => {
+                let Some(folder) = self.model.borrow().tab().and_then(|t| t.ide()).map(|i| i.folder.clone()) else {
+                    self.note("⌘P busca archivos de la carpeta abierta: abre una con «vkterm2 CARPETA»");
+                    return Task::none();
+                };
+                let items = palette::project_files(&folder, 20_000)
+                    .into_iter()
+                    .map(|p| {
+                        let rel = p.strip_prefix(&folder).unwrap_or(&p).display().to_string();
+                        Item { label: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), detail: rel, pick: Pick::OpenFile(p) }
+                    })
+                    .collect();
+                self.open_palette(Kind::Files, items)
+            }
+            Command::OpenRecent => {
+                let items: Vec<Item> = self
+                    .state
+                    .recent
+                    .iter()
+                    .filter(|p| p.is_dir())
+                    .map(|p| Item { label: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), detail: p.display().to_string(), pick: Pick::OpenFolder(p.clone()) })
+                    .collect();
+                if items.is_empty() {
+                    self.note("Aún no hay carpetas recientes: abre una con «vkterm2 CARPETA»");
+                    return Task::none();
+                }
+                self.open_palette(Kind::Recent, items)
+            }
+            Command::PickTheme => {
+                let items = theme::all().iter().map(|t| Item { label: t.name.clone(), detail: if t.id == self.theme.id { "actual".into() } else { String::new() }, pick: Pick::Theme(t.id.clone()) }).collect();
+                let current = self.theme.id.clone();
+                let task = self.open_palette(Kind::Themes, items);
+                if let Some(p) = self.palette.as_mut() {
+                    p.revert_theme = Some(current.clone());
+                    if let Some(i) = p.shown.iter().position(|(i, _)| p.items[*i].pick == Pick::Theme(current.clone())) {
+                        p.selected = i;
+                    }
+                }
+                task
+            }
+            Command::PickFont => {
+                let items = palette::installed_monospace_fonts()
+                    .into_iter()
+                    .map(|f| Item { detail: if f == self.settings.font_family { "actual".into() } else { String::new() }, label: f.clone(), pick: Pick::Font(f) })
+                    .collect();
+                self.open_palette(Kind::Fonts, items)
+            }
+            Command::Save => {
+                if let Some(p) = self.ide_editor_pane() {
+                    let r = match self.views.get_mut(&p) {
+                        Some(View::Editor(ed)) => Some(ed.save()),
+                        _ => None,
+                    };
+                    match r {
+                        Some(Ok(m)) | Some(Err(m)) => self.note(m),
+                        None => {}
+                    }
+                }
+                Task::none()
+            }
+            Command::NewFile => {
+                let folder = self.model.borrow().tab().and_then(|t| t.ide()).map(|i| i.folder.clone());
+                if let (Some(p), Some(f)) = (self.ide_editor_pane(), folder) {
+                    if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
+                        ed.new_file(&f);
+                    }
+                    let fx = self.model.get_mut().focus_pane(p);
+                    return self.apply(fx);
+                }
+                Task::none()
+            }
+            Command::Undo | Command::Redo => {
+                if let Some((_, View::Editor(ed))) = self.focused_view() {
+                    if cmd == Command::Undo { ed.undo() } else { ed.redo() }
+                }
+                Task::none()
+            }
+            Command::Close => {
+                if let Some(p) = self.ide_editor_pane() {
+                    let active = match self.views.get(&p) {
+                        Some(View::Editor(ed)) if !ed.docs.is_empty() => Some(ed.active),
+                        _ => None,
+                    };
+                    if let Some(i) = active {
+                        return self.request_close_doc(p, i);
+                    }
+                }
+                Task::none()
+            }
+            Command::ScrollPageUp | Command::ScrollPageDown | Command::ScrollTop | Command::ScrollBottom => {
+                if let Some(p) = self.focused_pane() {
+                    let (_, rows) = self.grid(p);
+                    match cmd {
+                        Command::ScrollPageUp => self.scroll(p, -(rows as isize - 1)),
+                        Command::ScrollPageDown => self.scroll(p, rows as isize - 1),
+                        Command::ScrollTop => self.scroll(p, -1_000_000),
+                        _ => {
+                            self.with_term(p, |t| {
+                                t.with_engine(|e| e.scroll_to_bottom());
+                                t.touch();
+                            });
+                        }
+                    }
+                }
+                Task::none()
+            }
+            _ => Task::none(),
+        }
+    }
+
+    /// Rehace la búsqueda; `step` 1 o -1 va a la siguiente o a la anterior.
+    fn find_update(&mut self, step: i32) -> Task<Message> {
+        let Some(f) = self.find.as_mut() else { return Task::none() };
+        let pane = f.pane;
+        let query = f.query.clone();
+        if let Some(t) = match self.views.get(&pane) {
+            Some(View::Terminal(t)) => Some(*t),
+            _ => None,
+        } {
+            let mux = self.mux.borrow();
+            if let Some(term) = mux.get(t) {
+                let first = f.result.borrow().selected.is_none();
+                let mut r = term.with_engine(|e| e.find(&query, step));
+                if step == 0 && first && r.total > 0 {
+                    r = term.with_engine(|e| e.find(&query, 1));
+                }
+                *f.result.borrow_mut() = r;
+                term.touch();
+            }
+            return Task::none();
+        }
+        if let Some(View::Editor(ed)) = self.views.get_mut(&pane) {
+            let Some(doc) = ed.docs.get_mut(ed.active) else { return Task::none() };
+            if step == 0 {
+                f.hits.clear();
+                f.current = None;
+                if !query.is_empty() {
+                    let needle = query.to_lowercase();
+                    for (i, line) in doc.content.text().split('\n').enumerate() {
+                        let low = line.to_lowercase();
+                        if low.len() != line.len() {
+                            continue;
+                        }
+                        let mut from = 0;
+                        while let Some(k) = low[from..].find(&needle) {
+                            f.hits.push((i, from + k, from + k + needle.len()));
+                            from += k + needle.len().max(1);
+                        }
+                    }
+                }
+            }
+            if f.hits.is_empty() {
+                return Task::none();
+            }
+            let n = f.hits.len();
+            let cur = match (f.current, step) {
+                (None, _) => {
+                    // La primera coincidencia a partir del cursor.
+                    let c = doc.content.cursor().position;
+                    f.hits.iter().position(|h| (h.0, h.1) >= (c.line, c.column)).unwrap_or(0)
+                }
+                (Some(c), 1) => (c + 1) % n,
+                (Some(c), -1) => (c + n - 1) % n,
+                (Some(c), _) => c,
+            };
+            f.current = Some(cur);
+            let (line, a, b) = f.hits[cur];
+            use iced::widget::text_editor::{Cursor, Position};
+            doc.content.move_to(Cursor { position: Position { line, column: b }, selection: Some(Position { line, column: a }) });
+        }
+        Task::none()
+    }
+
+    /// Coincidencias de la búsqueda en un terminal (para dibujarlas).
+    pub fn find_spans(&self, pane: PaneId) -> Option<(Vec<vkterm_term::Span>, Vec<vkterm_term::Span>)> {
+        let f = self.find.as_ref().filter(|f| f.pane == pane && !f.query.is_empty())?;
+        let t = self.term_of(pane)?;
+        let mux = self.mux.borrow();
+        let term = mux.get(t)?;
+        // La salida nueva puede traer coincidencias nuevas: se pone al día al dibujar.
+        let r = term.with_engine(|e| e.find(&f.query, 0));
+        let out = (r.visible.clone(), r.current.clone());
+        *f.result.borrow_mut() = r;
+        Some(out)
+    }
+
+    fn view_find<'a>(&'a self, f: &'a FindBar) -> Element<'a, Message> {
+        let ui = self.theme.ui;
+        let count = match self.views.get(&f.pane) {
+            Some(View::Terminal(_)) => {
+                let r = f.result.borrow();
+                match (r.selected, r.total) {
+                    (_, 0) if !f.query.is_empty() => "sin resultados".to_string(),
+                    (Some(i), n) => format!("{i} de {n}"),
+                    (None, n) if n > 0 => format!("{n}"),
+                    _ => String::new(),
+                }
+            }
+            _ => match (f.current, f.hits.len()) {
+                (_, 0) if !f.query.is_empty() => "sin resultados".to_string(),
+                (Some(i), n) => format!("{} de {n}", i + 1),
+                _ => String::new(),
+            },
+        };
+        let small = |label: &'static str, msg: Message| button(text(label).size(12)).on_press(msg).padding([2, 6]).style(move |_, _| button::Style { background: None, text_color: ui.fg, ..Default::default() });
+        let bar = row![
+            text_input("Buscar", &format!("{}▏", f.query)).id(f.input.clone()).size(13).padding(5).width(Length::Fixed(220.0)).style(move |_, _| text_input::Style {
+                background: ui.bg.into(),
+                border: Border { color: ui.focus, width: 1.0, radius: 3.0.into() },
+                icon: ui.fg,
+                placeholder: ui.description,
+                value: ui.fg,
+                selection: ui.selection_bg,
+            }),
+            text(count).size(11).color(ui.description).width(Length::Fixed(90.0)),
+            small("↑", Message::FindStep(-1)),
+            small("↓", Message::FindStep(1)),
+            small("×", Message::FindClose),
+        ]
+        .spacing(4)
+        .align_y(Alignment::Center);
+        container(container(bar).padding(6).style(move |_| container::Style {
+            background: Some(ui.quick_bg.into()),
+            border: Border { color: ui.border, width: 1.0, radius: 4.0.into() },
+            shadow: iced::Shadow { color: Color::from_rgba(0.0, 0.0, 0.0, 0.35), offset: iced::Vector::new(0.0, 3.0), blur_radius: 10.0 },
+            ..Default::default()
+        }))
+        .align_right(Length::Fill)
+        .padding([6, 16])
+        .into()
+    }
+
+    /// Abre una carpeta como IDE (desde la CLI, ⌘O o un guion) y recupera su memoria.
+    fn open_folder_from(&mut self, origin: Option<PaneId>, folder: &Path) -> Task<Message> {
+        let was_open = self.model.borrow().tabs.iter().any(|t| t.ide().is_some_and(|i| i.folder == folder));
+        let fx = self.model.get_mut().open_folder(origin, folder);
+        self.state.touch_recent(folder);
+        self.state.save();
+        let task = self.apply(fx);
+        if !was_open {
+            self.restore_folder();
+        }
+        task
+    }
+
+    fn open_palette(&mut self, kind: Kind, items: Vec<Item>) -> Task<Message> {
+        let p = Palette::new(kind, items);
+        let id = p.input.clone();
+        self.palette = Some(p);
+        iced::widget::operation::focus(id)
+    }
+
+    fn preview_theme(&mut self) {
+        let pick = self.palette.as_ref().filter(|p| p.kind == Kind::Themes).and_then(|p| p.current()).map(|i| i.pick.clone());
+        if let Some(Pick::Theme(id)) = pick {
+            self.set_theme(&id, false);
+        }
+    }
+
+    fn set_theme(&mut self, id: &str, save: bool) {
+        if self.theme.id != id {
+            self.theme = Theme::load(id);
+            let mux = self.mux.get_mut();
+            let ids: Vec<TermId> = mux.ids().collect();
+            for t in ids {
+                if let Some(term) = mux.get(t) {
+                    term.set_colors(&self.theme.term);
+                }
+            }
+        }
+        if save {
+            self.settings.theme = id.to_string();
+            self.settings.save();
+        }
+    }
+
+    fn accept_palette(&mut self) -> Task<Message> {
+        let Some(p) = self.palette.take() else { return Task::none() };
+        let pick = p.current().map(|i| i.pick.clone());
+        let refocus = self.refocus();
+        let task = match pick {
+            Some(Pick::Run(c)) => self.run(c),
+            Some(Pick::Theme(id)) => {
+                self.set_theme(&id, true);
+                Task::none()
+            }
+            Some(Pick::Font(f)) => {
+                self.font = leak_font(&f);
+                self.settings.font_family = f;
+                self.settings.save();
+                self.cell.set(None);
+                Task::none()
+            }
+            Some(Pick::OpenFolder(f)) => {
+                let origin = self.focused_pane().filter(|p| self.model.borrow().role(*p) == Some(Role::Terminal));
+                self.open_folder_from(origin, &f)
+            }
+            Some(Pick::OpenFile(f)) => self.open_file(&f),
+            Some(Pick::OpenAt(f, line)) => self.open_file_at(&f, line),
+            None => {
+                if let Some(id) = p.revert_theme {
+                    self.set_theme(&id, false);
+                }
+                Task::none()
+            }
+        };
+        Task::batch([refocus, task])
+    }
+
+    /// Devuelve el foco de iced al editor si es el panel con el foco.
+    fn refocus(&self) -> Task<Message> {
+        match self.focused_pane().and_then(|p| self.views.get(&p)) {
+            Some(View::Editor(ed)) => iced::widget::operation::focus(ed.id.clone()),
+            _ => Task::none(),
+        }
+    }
+
+    fn open_file(&mut self, path: &Path) -> Task<Message> {
+        let Some(p) = self.ide_editor_pane() else { return Task::none() };
+        let mut err = None;
+        if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
+            if let Err(e) = ed.open(path) {
+                err = Some(e);
+            }
+        }
+        if let Some(e) = err {
+            self.note(e);
+            return Task::none();
+        }
+        let fx = self.model.get_mut().focus_pane(p);
+        self.apply(fx)
+    }
+
+    fn paste(&mut self, text: String) -> Task<Message> {
+        let focus = self.focused_pane();
+        match focus.and_then(|p| self.views.get_mut(&p)) {
+            Some(View::Terminal(_)) => self.paste_into(focus.unwrap(), &text, false),
+            Some(View::Editor(ed)) => ed.perform(text_editor::Action::Edit(text_editor::Edit::Paste(Arc::new(text)))),
+            _ => {}
+        }
+        Task::none()
+    }
+
+    /// Pegado en un terminal: corchetes si el programa los pidió; si no, aviso antes de
+    /// pegar varias líneas (cada una se ejecutaría).
+    fn paste_into(&mut self, pane: PaneId, text: &str, confirmed: bool) {
+        let bracketed = self.with_term(pane, |t| t.modes().bracketed_paste).unwrap_or(false);
+        let plan = vkterm_term::paste::plan(text, bracketed);
+        if plan.needs_confirmation() && !confirmed {
+            self.pending_paste = Some((pane, text.to_string()));
+            return;
+        }
+        self.on_terminal_input(pane);
+        self.with_term(pane, |t| t.write(plan.bytes.clone()));
+    }
+
+    // ------------------------------------------------------------------ vistas
+
+    fn tab_title(&self, t: &Tab) -> String {
+        if let Some(ide) = t.ide() {
+            return ide.folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| ide.folder.display().to_string());
+        }
+        let Some((title, program, cwd)) = self.with_term(t.focus, |term| (term.title(), term.has_foreground_program().then(|| term.foreground_name()).flatten(), term.cwd())) else {
+            return "terminal".into();
+        };
+        if let Some(t) = title {
+            return t;
+        }
+        let dir = cwd.map(|d| {
+            let home = std::env::var_os("HOME").map(PathBuf::from);
+            if home.as_deref() == Some(d.as_path()) { "~".to_string() } else { d.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "/".into()) }
+        });
+        match (program, dir) {
+            (Some(p), Some(d)) => format!("{p} — {d}"),
+            (Some(p), None) => p,
+            (None, Some(d)) => d,
+            (None, None) => "terminal".into(),
+        }
+    }
+
+    fn view(&self) -> Element<'_, Message> {
+        let ui = self.theme.ui;
+        let layout = self.model.borrow().tab().map(|t| t.layout());
+        let body: Element<'_, Message> = match layout {
+            Some(l) => self.view_layout(&l, &mut Vec::new()),
+            None => container(text("")).into(),
+        };
+        let main = column![self.view_tabs(), container(body).width(Length::Fill).height(Length::Fill).style(move |_| container::Style { background: Some(ui.border.into()), ..Default::default() }), self.view_status()];
+        let mut layers: Vec<Element<'_, Message>> = vec![main.into()];
+        if let Some(p) = &self.palette {
+            layers.push(self.view_palette(p));
+        }
+        if let Some(m) = &self.menu {
+            layers.push(self.view_menu(m));
+        }
+        if let Some(p) = &self.prompt {
+            layers.push(self.view_prompt(p));
+        }
+        if let Some(d) = &self.dialog {
+            layers.push(self.view_dialog(d));
+        }
+        Router::new(self, stack(layers).width(Length::Fill).height(Length::Fill)).into()
+    }
+
+    fn view_layout(&self, l: &Layout, path: &mut Vec<bool>) -> Element<'_, Message> {
+        match l {
+            Layout::Pane(p) => self.view_pane(*p),
+            Layout::Split { axis, ratio, a, b, .. } => {
+                path.push(false);
+                let ea = self.view_layout(a, path);
+                path.pop();
+                path.push(true);
+                let eb = self.view_layout(b, path);
+                path.pop();
+                let at = path.clone();
+                Split::new(*axis, *ratio, ea, eb, self.theme.ui.border, move |r| Message::SetRatio(at.clone(), r)).into()
+            }
+        }
+    }
+
+    fn header<'a>(&self, title: String, focused: bool) -> Element<'a, Message> {
+        let ui = self.theme.ui;
+        container(text(title).size(11).color(if focused { ui.tab_active_fg } else { ui.tab_fg }))
+            .padding([3, 10])
+            .width(Length::Fill)
+            .style(move |_| container::Style { background: Some(ui.sidebar_bg.into()), ..Default::default() })
+            .into()
+    }
+
+    fn view_pane(&self, p: PaneId) -> Element<'_, Message> {
+        let ui = self.theme.ui;
+        let role = self.model.borrow().role(p);
+        let focused = self.focused_pane() == Some(p);
+        let ide = self.model.borrow().tab().is_some_and(|t| t.ide().is_some());
+        let title = match role {
+            Some(Role::Shell) => "TERMINAL",
+            Some(Role::Claude) => "CLAUDE CODE",
+            Some(Role::Codex) => "CODEX",
+            _ => "",
+        };
+        let is_term = matches!(self.views.get(&p), Some(View::Terminal(_)));
+        let content: Element<'_, Message> = match self.views.get(&p) {
+            Some(View::Terminal(_)) => TermView::new(self, p).into(),
+            Some(View::Explorer(e)) => self.view_explorer(p, e),
+            Some(View::Editor(ed)) => self.view_editor(p, ed),
+            Some(View::Stopped) | None => {
+                let (name, cmd) = match role {
+                    Some(Role::Claude) => ("Claude Code", "claude"),
+                    Some(Role::Codex) => ("Codex", "codex"),
+                    _ => ("La Shell", "la shell"),
+                };
+                let bg = theme::c(self.theme.term.bg);
+                let body = column![
+                    text(format!("{name} no está en marcha")).size(14).color(ui.fg),
+                    text(format!("Pulsa Enter con el foco aquí, o el botón, para lanzar {cmd} en la carpeta.")).size(12).color(ui.description),
+                    button(text("Iniciar").size(12)).on_press(Message::Start(p)).padding([4, 14]),
+                ]
+                .spacing(10)
+                .align_x(Alignment::Center);
+                container(body).center(Length::Fill).style(move |_| container::Style { background: Some(bg.into()), ..Default::default() }).into()
+            }
+        };
+        let content = if is_term { content } else { FocusArea::new(content, Message::Focus(p)).into() };
+        let content: Element<'_, Message> = match self.find.as_ref().filter(|f| f.pane == p) {
+            Some(f) => stack![content, self.view_find(f)].into(),
+            None => content,
+        };
+        if ide && !title.is_empty() {
+            column![self.header(title.into(), focused), content].into()
+        } else {
+            content
+        }
+    }
+
+    fn view_explorer<'a>(&'a self, p: PaneId, e: &'a Explorer) -> Element<'a, Message> {
+        let ui = self.theme.ui;
+        let focused = self.focused_pane() == Some(p);
+        let mut list = column![].width(Length::Fill);
+        for (depth, entry) in e.rows() {
+            let color = match e.status(entry) {
+                Some(Git::Modified) => ui.git_modified,
+                Some(Git::Added) => ui.git_added,
+                Some(Git::Deleted) => ui.git_deleted,
+                Some(Git::Untracked) => ui.git_untracked,
+                Some(Git::Conflict) => ui.git_conflicting,
+                Some(Git::Ignored) => ui.git_ignored,
+                None => ui.sidebar_fg,
+            };
+            let chevron = if entry.dir { if e.expanded.contains(&entry.path) { "▾" } else { "▸" } } else { " " };
+            let selected = e.selected.as_ref() == Some(&entry.path);
+            let line = row![
+                Space::new().width(Length::Fixed(8.0 + depth as f32 * 12.0)),
+                text(chevron).size(12).color(ui.description).width(Length::Fixed(12.0)),
+                text(entry.name.clone()).size(13).color(color)
+            ]
+            .align_y(Alignment::Center);
+            let bg = if selected { Some(if focused { ui.selection_bg } else { ui.inactive_bg }) } else { None };
+            let b = button(line).on_press(Message::ExplorerClick(p, entry.path.clone())).padding([2, 0]).width(Length::Fill).style(move |_, status| button::Style {
+                background: bg.or(matches!(status, button::Status::Hovered).then_some(ui.inactive_bg)).map(Into::into),
+                text_color: ui.sidebar_fg,
+                border: Border::default(),
+                ..Default::default()
+            });
+            list = list.push(mouse_area(b).on_right_press(Message::ExplorerMenu(p, entry.path.clone())));
+        }
+        let name = e.root.file_name().map(|n| n.to_string_lossy().to_uppercase()).unwrap_or_default();
+        column![
+            self.header(format!("EXPLORADOR · {name}"), focused),
+            container(scrollable(list).height(Length::Fill)).height(Length::Fill).style(move |_| container::Style { background: Some(ui.sidebar_bg.into()), ..Default::default() })
+        ]
+        .into()
+    }
+
+    fn view_editor<'a>(&'a self, p: PaneId, ed: &'a Editor) -> Element<'a, Message> {
+        let ui = self.theme.ui;
+        let mut tabs = row![].spacing(1);
+        for (i, d) in ed.docs.iter().enumerate() {
+            let active = i == ed.active;
+            let label = row![
+                text(d.name()).size(12).color(if active { ui.tab_active_fg } else { ui.tab_fg }),
+                button(text(if d.dirty { "●" } else { "×" }).size(12)).on_press(Message::EditorCloseTab(p, i)).padding([0, 4]).style(move |_, _| button::Style { background: None, text_color: ui.tab_fg, ..Default::default() }),
+            ]
+            .spacing(6)
+            .align_y(Alignment::Center);
+            tabs = tabs.push(button(label).on_press(Message::EditorTab(p, i)).padding([4, 10]).style(move |_, _| button::Style {
+                background: Some(if active { ui.tab_active_bg } else { ui.tab_bg }.into()),
+                text_color: ui.tab_fg,
+                ..Default::default()
+            }));
+        }
+        let strip = container(scrollable(tabs).direction(scrollable::Direction::Horizontal(scrollable::Scrollbar::new().width(2).scroller_width(2))))
+            .width(Length::Fill)
+            .style(move |_| container::Style { background: Some(ui.tabs_bg.into()), ..Default::default() });
+        let body: Element<'a, Message> = match ed.doc() {
+            Some(d) => {
+                let hl = if self.theme.dark { iced::highlighter::Theme::Base16Ocean } else { iced::highlighter::Theme::InspiredGitHub };
+                text_editor(&d.content)
+                    .id(ed.id.clone())
+                    .on_action(move |a| Message::EditorAction(p, a))
+                    .highlight(&d.syntax(), hl)
+                    .font(self.font)
+                    .size(self.font_size)
+                    .height(Length::Fill)
+                    .padding(Padding { top: 6.0, right: 8.0, bottom: 6.0, left: 12.0 })
+                    .style(move |_, _| text_editor::Style { background: ui.editor_bg.into(), border: Border::default(), placeholder: ui.description, value: ui.editor_fg, selection: ui.selection_bg })
+                    .into()
+            }
+            None => container(
+                column![
+                    text("vkTERM").size(28).color(ui.description),
+                    text("⌘P abrir archivo · ⌘N archivo nuevo · ⌘⇧P órdenes").size(12).color(ui.description),
+                    text("⌘B explorador · ⌘J Shell · ⌥⌘B agentes · ⌘K F cerrar la carpeta").size(12).color(ui.description),
+                ]
+                .spacing(8)
+                .align_x(Alignment::Center),
+            )
+            .center(Length::Fill)
+            .style(move |_| container::Style { background: Some(ui.editor_bg.into()), ..Default::default() })
+            .into(),
+        };
+        column![strip, body].into()
+    }
+
+    fn view_tabs(&self) -> Element<'_, Message> {
+        let ui = self.theme.ui;
+        let m = self.model.borrow();
+        let mut tabs = row![].spacing(1).align_y(Alignment::Center);
+        for (i, t) in m.tabs.iter().enumerate() {
+            let active = i == m.active;
+            let icon = if t.ide().is_some() { "▣ " } else { "❯ " };
+            let label = row![
+                text(format!("{icon}{}", self.tab_title(t))).size(12).color(if active { ui.tab_active_fg } else { ui.tab_fg }),
+                button(text("×").size(12)).on_press(Message::CloseTab(i)).padding([0, 4]).style(move |_, _| button::Style { background: None, text_color: ui.tab_fg, ..Default::default() }),
+            ]
+            .spacing(8)
+            .align_y(Alignment::Center);
+            tabs = tabs.push(button(label).on_press(Message::SelectTab(i)).padding([5, 12]).style(move |_, _| button::Style {
+                background: Some(if active { ui.tab_active_bg } else { ui.tab_bg }.into()),
+                text_color: ui.tab_fg,
+                ..Default::default()
+            }));
+        }
+        tabs = tabs.push(button(text("+").size(14)).on_press(Message::Run(Command::NewTab)).padding([3, 10]).style(move |_, _| button::Style { background: None, text_color: ui.tab_fg, ..Default::default() }));
+        container(scrollable(tabs).direction(scrollable::Direction::Horizontal(scrollable::Scrollbar::new().width(2).scroller_width(2))))
+            .width(Length::Fill)
+            .style(move |_| container::Style { background: Some(ui.tabs_bg.into()), ..Default::default() })
+            .into()
+    }
+
+    fn view_status(&self) -> Element<'_, Message> {
+        let ui = self.theme.ui;
+        let m = self.model.borrow();
+        let mut left = row![container(text("⌨ vkTERM").size(11).color(ui.status_item_fg)).padding([2, 8]).style(move |_| container::Style { background: Some(ui.status_item_bg.into()), ..Default::default() })]
+            .spacing(12)
+            .align_y(Alignment::Center);
+        if let Some(ide) = m.tab().and_then(|t| t.ide()) {
+            let name = ide.folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| short_path(&ide.folder));
+            left = left.push(text(format!("📁 {name}")).size(11).color(ui.status_fg).wrapping(iced::widget::text::Wrapping::None));
+            if let Some(View::Explorer(e)) = self.views.get(&ide.explorer) {
+                if let Some(b) = &e.git.branch {
+                    let mut s = format!("⎇ {b}{}", if e.git.dirty { "*" } else { "" });
+                    if e.git.behind > 0 {
+                        s.push_str(&format!(" ↓{}", e.git.behind));
+                    }
+                    if e.git.ahead > 0 {
+                        s.push_str(&format!(" ↑{}", e.git.ahead));
+                    }
+                    left = left.push(text(s).size(11).color(ui.status_fg).wrapping(iced::widget::text::Wrapping::None));
+                }
+                let conflicts = e.git.files.values().filter(|s| **s == Git::Conflict).count();
+                if conflicts > 0 {
+                    left = left.push(text(format!("⚠ {conflicts} conflicto(s)")).size(11).color(ui.warning));
+                }
+            }
+        }
+        if m.pending_sequence() {
+            left = left.push(text("⌘K…").size(11).color(ui.highlight));
+        }
+        let mut right = row![].spacing(14).align_y(Alignment::Center);
+        let nowrap = iced::widget::text::Wrapping::None;
+        if let Some((n, _)) = &self.notice {
+            right = right.push(text(n.clone()).size(11).color(ui.highlight).wrapping(nowrap));
+        }
+        right = right.push(text(format!("{} {}", self.settings.font_family, self.font_size)).size(11).color(ui.status_fg).wrapping(nowrap));
+        right = right.push(text(self.theme.name.clone()).size(11).color(ui.status_fg).wrapping(nowrap));
+        right = right.push(text("⌘⇧P órdenes").size(11).color(ui.status_fg).wrapping(nowrap));
+        container(row![left, Space::new().width(Length::Fill), right].align_y(Alignment::Center))
+            .padding([2, 8])
+            .height(Length::Fixed(22.0))
+            .clip(true)
+            .width(Length::Fill)
+            .style(move |_| container::Style { background: Some(ui.status_bg.into()), ..Default::default() })
+            .into()
+    }
+
+    fn view_palette<'a>(&'a self, p: &'a Palette) -> Element<'a, Message> {
+        let ui = self.theme.ui;
+        let input = text_input(p.kind.placeholder(), &p.query).id(p.input.clone()).on_input(Message::PaletteQuery).on_submit(Message::PaletteAccept).padding(8).size(14).style(move |_, _| text_input::Style {
+            background: ui.bg.into(),
+            border: Border { color: ui.focus, width: 1.0, radius: 3.0.into() },
+            icon: ui.fg,
+            placeholder: ui.description,
+            value: ui.quick_fg,
+            selection: ui.selection_bg,
+        });
+        let start = p.selected.saturating_sub(11);
+        let mut list = column![].spacing(0);
+        for (pos, (i, _)) in p.shown.iter().enumerate().skip(start).take(14) {
+            let item = &p.items[*i];
+            let sel = pos == p.selected;
+            let fg = if sel { ui.quick_selection_fg } else { ui.quick_fg };
+            let line = row![text(item.label.clone()).size(13).color(fg), Space::new().width(Length::Fill), text(item.detail.clone()).size(11).color(ui.description)].align_y(Alignment::Center);
+            list = list.push(button(line).on_press(Message::PaletteClick(pos)).padding([5, 10]).width(Length::Fill).style(move |_, _| button::Style {
+                background: sel.then_some(ui.quick_selection_bg.into()),
+                text_color: fg,
+                ..Default::default()
+            }));
+        }
+        if p.shown.is_empty() {
+            list = list.push(container(text("Sin resultados").size(12).color(ui.description)).padding(10));
+        }
+        let panel = container(column![input, list].spacing(6)).padding(8).width(Length::Fixed(640.0)).style(move |_| container::Style {
+            background: Some(ui.quick_bg.into()),
+            border: Border { color: ui.border, width: 1.0, radius: 6.0.into() },
+            shadow: iced::Shadow { color: Color::from_rgba(0.0, 0.0, 0.0, 0.45), offset: iced::Vector::new(0.0, 6.0), blur_radius: 18.0 },
+            ..Default::default()
+        });
+        mouse_area(container(column![Space::new().height(Length::Fixed(60.0)), mouse_area(panel).on_press(Message::PaletteMove(0))]).center_x(Length::Fill).height(Length::Fill))
+            .on_press(Message::PaletteClose)
+            .into()
+    }
+
+    fn view_dialog<'a>(&'a self, d: &'a Dialog) -> Element<'a, Message> {
+        let ui = self.theme.ui;
+        let buttons = row![
+            button(text("Cancelar").size(13)).on_press(Message::Dialog(false)).padding([5, 14]),
+            button(text(d.confirm.clone()).size(13)).on_press(Message::Dialog(true)).padding([5, 14]).style(move |_, _| button::Style {
+                background: Some(ui.error.into()),
+                text_color: Color::WHITE,
+                border: Border { radius: 3.0.into(), ..Border::default() },
+                ..Default::default()
+            }),
+        ]
+        .spacing(10);
+        let panel = container(column![text(d.text.clone()).size(14).color(ui.fg), text("Enter confirmar · Esc cancelar").size(11).color(ui.description), buttons].spacing(14))
+            .padding(18)
+            .width(Length::Fixed(460.0))
+            .style(move |_| container::Style {
+                background: Some(ui.quick_bg.into()),
+                border: Border { color: ui.border, width: 1.0, radius: 6.0.into() },
+                shadow: iced::Shadow { color: Color::from_rgba(0.0, 0.0, 0.0, 0.5), offset: iced::Vector::new(0.0, 6.0), blur_radius: 20.0 },
+                ..Default::default()
+            });
+        container(panel).center(Length::Fill).style(|_| container::Style { background: Some(Color::from_rgba(0.0, 0.0, 0.0, 0.35).into()), ..Default::default() }).into()
+    }
+}
+
+/// La ruta con `~` en vez de la carpeta personal.
+pub fn short_path(p: &Path) -> String {
+    match std::env::var_os("HOME").map(PathBuf::from).and_then(|h| p.strip_prefix(&h).ok().map(Path::to_path_buf)) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".into(),
+        Some(rest) => format!("~/{}", rest.display()),
+        None => p.display().to_string(),
+    }
+}
+
+/// Todas las órdenes, en el orden de la paleta.
+fn all_commands() -> Vec<Command> {
+    use vkterm_model::Dir;
+    let mut v = vec![
+        Command::NewTab,
+        Command::CloseTab,
+        Command::NextTab,
+        Command::PrevTab,
+        Command::SplitRight,
+        Command::SplitDown,
+        Command::Close,
+        Command::FocusNext,
+        Command::FocusPrev,
+        Command::FocusDir(Dir::Left),
+        Command::FocusDir(Dir::Right),
+        Command::FocusDir(Dir::Up),
+        Command::FocusDir(Dir::Down),
+    ];
+    v.extend((1..=5).map(Command::FocusZone));
+    v.extend([
+        Command::ToggleExplorer,
+        Command::ToggleShell,
+        Command::ToggleAgents,
+        Command::QuickOpen,
+        Command::SearchFiles,
+        Command::OpenRecent,
+        Command::GitChanges,
+        Command::GitStageAll,
+        Command::GitCommit,
+        Command::GitPush,
+        Command::GitPull,
+        Command::NewFile,
+        Command::Save,
+        Command::Undo,
+        Command::Redo,
+        Command::CloseFolder,
+        Command::Copy,
+        Command::Paste,
+        Command::SelectAll,
+        Command::ClearScreen,
+        Command::ScrollPageUp,
+        Command::ScrollPageDown,
+        Command::ScrollTop,
+        Command::ScrollBottom,
+        Command::PickTheme,
+        Command::PickFont,
+        Command::FontBigger,
+        Command::FontSmaller,
+        Command::FontReset,
+        Command::ShowShortcuts,
+        Command::Quit,
+    ]);
+    v
+}

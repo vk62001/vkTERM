@@ -1,0 +1,31 @@
+     -C      Force multi-column output; this is the default when output is to a terminal.
+
+     -D format
+             When printing in the long (-l) format, use format to format the date and time output.
+             The argument format is a string used by strftime(3).  Depending on the choice of format
+             string, this may result in a different number of columns in the output.  This option
+             overrides the -T option.  This option is not defined in IEEE Std 1003.1-2008
+             (“POSIX.1”).
+
+     -F      Display a slash (‘/’) immediately after each pathname that is a directory, an asterisk
+             (‘*’) after each that is executable, an at sign (‘@’) after each symbolic link, an
+             equals sign (‘=’) after each socket, a percent sign (‘%’) after each whiteout, and a
+             vertical bar (‘|’) after each that is a FIFO.
+
+     -G      Enable colorized output.  This option is equivalent to defining CLICOLOR or COLORTERM
+             in the environment and setting --color=auto.  (See below.)  This functionality can be
+             compiled out by removing the definition of COLORLS.  This option is not defined in IEEE
+             Std 1003.1-2008 (“POSIX.1”).
+
+     -H      Symbolic links on the command line are followed.  This option is assumed if none of the
+             -F, -d, or -l options are specified.
+
+     -I      Prevent -A from being automatically set for the super-user.  This option is not defined
+             in IEEE Std 1003.1-2008 (“POSIX.1”).
+
+     -L      Follow all symbolic links to final target and list the file or directory the link
+             references rather than the link itself.  This option cancels the -P option.
+
+     -O      Include the file flags in a long (-l) output.  This option is incompatible with IEEE
+:
+[cursor fila 29 col 1]

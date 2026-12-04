@@ -1,0 +1,11 @@
+[package]
+name = "vkterm-model"
+description = "La única autoridad de vkTERM 2: pestañas, disposición, foco, modo terminal o IDE y atajos (puro, sin E/S)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+vkterm-term.workspace = true
+serde.workspace = true

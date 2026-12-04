@@ -1,0 +1,31 @@
+ 23 línea 23: año ñandú café 中文字 한국어 😀 é ─││ 23 línea 23: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 24 línea 24: año ñandú café 中文字 한국어 😀 é ─││ 24 línea 24: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 25 línea 25: año ñandú café 中文字 한국어 😀 é ─││ 25 línea 25: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 26 línea 26: año ñandú café 中文字 한국어 😀 é ─││ 26 línea 26: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 27 línea 27: año ñandú café 中文字 한국어 😀 é ─││ 27 línea 27: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 28 línea 28: año ñandú café 中文字 한국어 😀 é ─││ 28 línea 28: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 29 línea 29: año ñandú café 中文字 한국어 😀 é ─││ 29 línea 29: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 30 hola ñandú 中文 😀 línea 30: año ñandú café 中│ 30 hola ñandú 中文 😀 línea 30: año ñandú café >
+    文字 한국어 😀 é ─│┌┐     fin                 │    中文字 한국어 😀 é ─│┌┐    fin
+ 31 línea 31: año ñandú café 中文字 한국어 😀 é ─││ 31 línea 31: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 32 línea 32: año ñandú café 中文字 한국어 😀 é ─││ 32 línea 32: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 33 línea 33: año ñandú café 中文字 한국어 😀 é ─││ 33 línea 33: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 34 línea 34: año ñandú café 中文字 한국어 😀 é ─││ 34 línea 34: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 35 línea 35: año ñandú café 中文字 한국어 😀 é ─││ 35 línea 35: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+ 36 línea 36: año ñandú café 中文字 한국어 😀 é ─││ 36 línea 36: año ñandú café 中文字 한국어 😀 é ─
+    ┌┐        fin                                 │    │┌┐        fin
+muestra.txt [+]                 30,25-19       33% muestra.txt [+]                30,25-19       33%
+:vsplit
+[cursor fila 14 col 22]

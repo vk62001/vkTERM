@@ -1,0 +1,585 @@
+{
+  "desfases_frente_a_wcwidth": {
+    "ghostty con 2027": [
+      "emoji + tono: motor 2, wcwidth 4",
+      "familia ZWJ: motor 2, wcwidth 6",
+      "bandera arcoíris ZWJ: motor 2, wcwidth 3",
+      "corazón + VS16: motor 2, wcwidth 1",
+      "keycap: motor 2, wcwidth 1"
+    ],
+    "ghostty sin 2027": [
+      "bandera regional: motor 4, wcwidth 2"
+    ]
+  },
+  "detalle": [
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "ASCII",
+      "codepoints": "U+0061",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "latino precompuesto",
+      "codepoints": "U+00E9",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "e + acento combinante",
+      "codepoints": "U+0065 U+0301",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "ñ",
+      "codepoints": "U+00F1",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "CJK",
+      "codepoints": "U+4E2D",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 2,
+      "wcwidth_macos_por_caracter": 2
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "hangul",
+      "codepoints": "U+D55C",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 2,
+      "wcwidth_macos_por_caracter": 2
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "hiragana",
+      "codepoints": "U+3042",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 2,
+      "wcwidth_macos_por_caracter": 2
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "katakana de ancho medio",
+      "codepoints": "U+FF71",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "A de ancho completo",
+      "codepoints": "U+FF21",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 2,
+      "wcwidth_macos_por_caracter": 2
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "emoji",
+      "codepoints": "U+1F600",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 2,
+      "wcwidth_macos_por_caracter": 2
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 4,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "emoji + tono",
+      "codepoints": "U+1F44D U+1F3FD",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": -2,
+        "desfase_frente_a_wcwidth": -2
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 4,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 4,
+      "wcwidth_macos_por_caracter": 4
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 6,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "familia ZWJ",
+      "codepoints": "U+1F468 U+200D U+1F469 U+200D U+1F467",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": -4,
+        "desfase_frente_a_wcwidth": -4
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 6,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 6,
+      "wcwidth_macos_por_caracter": 6
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 3,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "bandera arcoíris ZWJ",
+      "codepoints": "U+1F3F3 U+FE0F U+200D U+1F308",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": -1,
+        "desfase_frente_a_wcwidth": -1
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 3,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 3,
+      "wcwidth_macos_por_caracter": 3
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "corazón + VS16",
+      "codepoints": "U+2764 U+FE0F",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 1,
+        "desfase_frente_a_wcwidth": 1
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "corazón sin selector",
+      "codepoints": "U+2764",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "emoji + VS15",
+      "codepoints": "U+1F600 U+FE0E",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 2,
+      "wcwidth_macos_por_caracter": 2
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "bandera regional",
+      "codepoints": "U+1F1F2 U+1F1FD",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 4,
+        "desfase_frente_a_unicode_width": 2,
+        "desfase_frente_a_wcwidth": 2
+      },
+      "unicode_width_por_caracter": 2,
+      "wcwidth_macos_por_caracter": 2
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "keycap",
+      "codepoints": "U+0023 U+FE0F U+20E3",
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "desfase_frente_a_unicode_width": 1,
+        "desfase_frente_a_wcwidth": 1
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "caja ─",
+      "codepoints": "U+2500",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "caja ┼",
+      "codepoints": "U+253C",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "bloque █",
+      "codepoints": "U+2588",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "Nerd Font PUA U+E0A0",
+      "codepoints": "U+E0A0",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "Nerd Font PUA U+F101",
+      "codepoints": "U+F101",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "⌘",
+      "codepoints": "U+2318",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "flecha →",
+      "codepoints": "U+2192",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "ß",
+      "codepoints": "U+00DF",
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 1,
+      "wcwidth_macos_por_caracter": 1
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 0,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "caso": "espacio de ancho cero",
+      "codepoints": "U+200B",
+      "ghostty con 2027": {
+        "avance_cursor": 0,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 0,
+        "desfase_frente_a_unicode_width": 0,
+        "desfase_frente_a_wcwidth": 0
+      },
+      "unicode_width_por_caracter": 0,
+      "wcwidth_macos_por_caracter": 0
+    }
+  ],
+  "medida": "M3 tradicional: avance del cursor del motor frente a anchos sumados carácter a carácter",
+  "metodo": "wcwidth(3) de macOS con LC_CTYPE=en_US.UTF-8 (−1 cuenta 0) y unicode-width carácter a carácter; 2027 activado con CSI ? 2027 h (mientras está activo da el mismo ancho que con MODE_DEFAULT)"
+}

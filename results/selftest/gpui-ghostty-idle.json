@@ -1,0 +1,71 @@
+{
+  "interfaz": "gpui-pre 0.3.13",
+  "motor": "Ghostty",
+  "escenario": "Idle",
+  "eventos": "sintetizados (inyectados en el núcleo)",
+  "duracion_s": 8.876645875,
+  "latencia_entrada_a_dibujo_ms": {
+    "n": 300,
+    "p50": 4.606583,
+    "p95": 6.182542,
+    "p99": 6.276916,
+    "max": 6.32825
+  },
+  "sondas_sin_respuesta": 0,
+  "dibujo_fotograma_ms": {
+    "n": 604,
+    "p50": 0.430167,
+    "p95": 0.641208,
+    "p99": 0.687959,
+    "max": 0.723792
+  },
+  "intervalo_entre_fotogramas_ms": {
+    "n": 603,
+    "p50": 5.642709,
+    "p95": 22.247084,
+    "p99": 22.268916,
+    "max": 1409.205167
+  },
+  "manejo_evento_ms": {
+    "n": 1500,
+    "p50": 0.002375,
+    "p95": 0.026958,
+    "p99": 0.034165999999999995,
+    "max": 0.059125000000000004
+  },
+  "bytes_leidos_panel_b": 0,
+  "geometria": [
+    {
+      "panel": 0,
+      "interfaz": [
+        70,
+        36
+      ],
+      "motor": [
+        70,
+        36
+      ],
+      "pty": [
+        70,
+        36
+      ],
+      "coincide": true
+    },
+    {
+      "panel": 1,
+      "interfaz": [
+        70,
+        36
+      ],
+      "motor": [
+        70,
+        36
+      ],
+      "pty": [
+        70,
+        36
+      ],
+      "coincide": true
+    }
+  ]
+}

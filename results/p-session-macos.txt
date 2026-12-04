@@ -1,0 +1,13 @@
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test p1_teclas_solo_al_panel_con_el_foco ... P1 [Alacritty] foco correcto; ⌘ no llega al PTY; cierre limpio
+P1 [Ghostty] foco correcto; ⌘ no llega al PTY; cierre limpio
+test p8_cambio_de_modo_en_caliente ... P8 [Alacritty] cambio de modo en caliente respetado
+P8 [Ghostty] cambio de modo en caliente respetado
+test p8_pegado_con_y_sin_decset_2004 ... P8 [Alacritty] corchetes solo con 2004; ESC incrustado quitado
+P8 [Ghostty] corchetes solo con 2004; ESC incrustado quitado
+test p8_varias_lineas_sin_modo_pide_confirmacion ... P8 [Alacritty] varias líneas sin 2004: confirmación y luego envío
+P8 [Ghostty] varias líneas sin 2004: confirmación y luego envío
+test seleccion_copia_graficos_completos ... selección [Alacritty] → "año 中文 👍🏽 fin"
+selección [Ghostty] → "año 中文 👍🏽 fin"
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.72s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,0 +1,42 @@
+{
+  "nombre": "sintetico",
+  "programa": "scripts/gen-sintetico.py",
+  "cols": 100,
+  "rows": 30,
+  "puntos_de_control": [
+    37,
+    348,
+    416,
+    633,
+    681,
+    730,
+    945,
+    1005,
+    1033,
+    1277,
+    1312,
+    1379,
+    1426,
+    1467,
+    1536
+  ],
+  "secciones": [
+    "decaln y borrado parcial",
+    "región de desplazamiento",
+    "insertar y borrar caracteres",
+    "ancho en el borde",
+    "tabuladores",
+    "modo origen",
+    "SGR",
+    "pantalla alternativa",
+    "modo inserción",
+    "sin ajuste de línea",
+    "REP, CHA, VPA, HPA",
+    "combinantes y ZWJ",
+    "guardar y restaurar cursor",
+    "juego de líneas DEC",
+    "título y OSC 8"
+  ],
+  "bytes": 1536,
+  "respondedor": "ninguno (secuencias fijas)"
+}

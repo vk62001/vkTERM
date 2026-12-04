@@ -1,0 +1,3 @@
+[U2] alacritty (sin soporte de 2027)  motor = plan = cursor = copia en 27/27
+[U2] ghostty con 2027                 motor = plan = cursor = copia en 25/27
+[U2] ghostty sin 2027                 motor = plan = cursor = copia en 26/27

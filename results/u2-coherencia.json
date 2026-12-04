@@ -1,0 +1,957 @@
+{
+  "coherentes": {
+    "alacritty (sin soporte de 2027)": 27,
+    "ghostty con 2027": 25,
+    "ghostty sin 2027": 26
+  },
+  "detalle": [
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "a",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "ASCII",
+      "codepoints": "U+0061",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "a",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "a",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "é",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "latino precompuesto",
+      "codepoints": "U+00E9",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "é",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "é",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "é",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "e + acento combinante",
+      "codepoints": "U+0065 U+0301",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "é",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "é",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "ñ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "ñ",
+      "codepoints": "U+00F1",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "ñ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "ñ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "中",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "CJK",
+      "codepoints": "U+4E2D",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "中",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "中",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "한",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "hangul",
+      "codepoints": "U+D55C",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "한",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "한",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "あ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "hiragana",
+      "codepoints": "U+3042",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "あ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "あ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "ｱ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "katakana de ancho medio",
+      "codepoints": "U+FF71",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "ｱ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "ｱ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "Ａ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "A de ancho completo",
+      "codepoints": "U+FF21",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "Ａ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "Ａ",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "😀",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "emoji",
+      "codepoints": "U+1F600",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "😀",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "😀",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 4,
+        "celdas_motor": 4,
+        "celdas_plan_de_dibujo": 4,
+        "coherente": true,
+        "copia": "👍🏽",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": false
+      },
+      "caso": "emoji + tono",
+      "codepoints": "U+1F44D U+1F3FD",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "👍🏽",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 4,
+        "celdas_motor": 4,
+        "celdas_plan_de_dibujo": 4,
+        "coherente": true,
+        "copia": "👍🏽",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": false
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 6,
+        "celdas_motor": 6,
+        "celdas_plan_de_dibujo": 6,
+        "coherente": true,
+        "copia": "👨‍👩‍👧",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": false
+      },
+      "caso": "familia ZWJ",
+      "codepoints": "U+1F468 U+200D U+1F469 U+200D U+1F467",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "👨‍👩‍👧",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 6,
+        "celdas_motor": 6,
+        "celdas_plan_de_dibujo": 6,
+        "coherente": true,
+        "copia": "👨‍👩‍👧",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": false
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 3,
+        "celdas_motor": 3,
+        "celdas_plan_de_dibujo": 3,
+        "coherente": true,
+        "copia": "🏳️‍🌈",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": false
+      },
+      "caso": "bandera arcoíris ZWJ",
+      "codepoints": "U+1F3F3 U+FE0F U+200D U+1F308",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "🏳️‍🌈",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 3,
+        "celdas_motor": 3,
+        "celdas_plan_de_dibujo": 3,
+        "coherente": true,
+        "copia": "🏳️‍🌈",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": false
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "❤️",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": true
+      },
+      "caso": "corazón + VS16",
+      "codepoints": "U+2764 U+FE0F",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "❤️",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "❤️",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "❤",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "corazón sin selector",
+      "codepoints": "U+2764",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "❤",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "❤",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "😀︎",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "emoji + VS15",
+      "codepoints": "U+1F600 U+FE0E",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": false,
+        "copia": "😀",
+        "copia_igual": false,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": false
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "😀︎",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "🇲🇽",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": false
+      },
+      "caso": "bandera regional",
+      "codepoints": "U+1F1F2 U+1F1FD",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "🇲🇽",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 4,
+        "celdas_motor": 4,
+        "celdas_plan_de_dibujo": 4,
+        "coherente": true,
+        "copia": "🇲🇽",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": false
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "#️⃣",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": true
+      },
+      "caso": "keycap",
+      "codepoints": "U+0023 U+FE0F U+20E3",
+      "funcion_comun": 2,
+      "ghostty con 2027": {
+        "avance_cursor": 2,
+        "celdas_motor": 2,
+        "celdas_plan_de_dibujo": 2,
+        "coherente": true,
+        "copia": "#️⃣",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": false,
+        "copia": "#⃣",
+        "copia_igual": false,
+        "funcion_comun_igual_al_motor": false,
+        "grafema_en_una_celda": false
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "─",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "caja ─",
+      "codepoints": "U+2500",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "─",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "─",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "┼",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "caja ┼",
+      "codepoints": "U+253C",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "┼",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "┼",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "█",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "bloque █",
+      "codepoints": "U+2588",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "█",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "█",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "Nerd Font PUA U+E0A0",
+      "codepoints": "U+E0A0",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "Nerd Font PUA U+F101",
+      "codepoints": "U+F101",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "⌘",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "⌘",
+      "codepoints": "U+2318",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "⌘",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "⌘",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "→",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "flecha →",
+      "codepoints": "U+2192",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "→",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "→",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "ß",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "caso": "ß",
+      "codepoints": "U+00DF",
+      "funcion_comun": 1,
+      "ghostty con 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "ß",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 1,
+        "celdas_motor": 1,
+        "celdas_plan_de_dibujo": 1,
+        "coherente": true,
+        "copia": "ß",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": true
+      }
+    },
+    {
+      "alacritty (sin soporte de 2027)": {
+        "avance_cursor": 0,
+        "celdas_motor": 0,
+        "celdas_plan_de_dibujo": 0,
+        "coherente": true,
+        "copia": "x​",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": false
+      },
+      "caso": "espacio de ancho cero",
+      "codepoints": "U+200B",
+      "funcion_comun": 0,
+      "ghostty con 2027": {
+        "avance_cursor": 0,
+        "celdas_motor": 0,
+        "celdas_plan_de_dibujo": 0,
+        "coherente": false,
+        "copia": "x",
+        "copia_igual": false,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": false
+      },
+      "ghostty sin 2027": {
+        "avance_cursor": 0,
+        "celdas_motor": 0,
+        "celdas_plan_de_dibujo": 0,
+        "coherente": true,
+        "copia": "x​",
+        "copia_igual": true,
+        "funcion_comun_igual_al_motor": true,
+        "grafema_en_una_celda": false
+      }
+    }
+  ],
+  "medida": "U2 automático: motor, plan de dibujo, cursor y copia por grafema (x<grafema>y)",
+  "nota": "La selección cubre las celdas del grafema en el motor (columnas 1 a la de la «y» − 1); con 0 celdas, la de la «x», y se espera «x» + grafema. El dibujo real del glifo en pantalla es la parte visual de U2, física",
+  "total": 27
+}

@@ -1,0 +1,4 @@
+┌────┐
+│    │
+└────┘ ascii
+[cursor fila 2 col 12]

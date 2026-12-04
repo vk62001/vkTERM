@@ -1,5 +1,0 @@
-#!/bin/zsh
-# vkTERM — nombre anterior del comando `vkterm` (el enlace ~/.local/bin/vkterm
-# de versiones anteriores apunta aquí). Ahora todo lo hace bin/vkterm, que abre
-# la carpeta en vkTERM.app.
-exec ${0:A:h}/vkterm "$@"

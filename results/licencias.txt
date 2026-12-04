@@ -1,0 +1,37 @@
+paquetes: 760
+ 338 MIT OR Apache-2.0
+ 168 MIT
+  60 Apache-2.0 OR MIT
+  38 Apache-2.0
+  29 MIT/Apache-2.0
+  22 Unicode-3.0
+  19 Zlib OR Apache-2.0 OR MIT
+  10 MIT OR Apache-2.0 OR Zlib
+  10 GPL-3.0-or-later
+   9 BSD-3-Clause
+   8 Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+   6 Unlicense OR MIT
+   5 Apache-2.0/MIT
+   4 BSD-2-Clause
+   4 Zlib
+   3 MPL-2.0
+   2 BSL-1.0
+   2 MIT OR Zlib OR Apache-2.0
+   2 BSD-3-Clause OR Apache-2.0
+   2 BSD-3-Clause OR MIT OR Apache-2.0
+   2 MIT OR Apache-2.0 OR LGPL-2.1-or-later
+   2 Unlicense/MIT
+   2 (MIT OR Apache-2.0) AND Unicode-3.0
+   2 BSD-2-Clause OR Apache-2.0 OR MIT
+   1 0BSD OR MIT OR Apache-2.0
+   1 Apache-2.0 AND MIT
+   1 CC0-1.0 OR MIT-0 OR Apache-2.0
+   1 MIT / Apache-2.0
+   1 CC0-1.0
+   1 CC0-1.0 OR Apache-2.0
+   1 (MIT OR Apache-2.0) AND NCSA
+   1 ISC
+   1 BSD-2-Clause OR MIT OR Apache-2.0
+   1 Apache-2.0 OR BSL-1.0
+   1 Apache-2.0 OR GPL-2.0-only
+A REVISAR: []

@@ -1,0 +1,31 @@
+[package]
+name = "vkterm"
+description = "vkTERM 2: terminal diario con modo IDE (iced 0.14 + libghostty-vt)"
+version = "2.0.0-alpha.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "vkterm2"
+path = "src/main.rs"
+
+[dependencies]
+vkterm-term.workspace = true
+vkterm-mux.workspace = true
+vkterm-model.workspace = true
+vkterm-pty.workspace = true
+serde = { workspace = true }
+serde_json.workspace = true
+iced = { version = "=0.14.0", features = ["advanced", "tokio", "highlighter"] }
+directories = "6"
+toml = "0.8"
+png = "0.18"
+# Ya la trae iced (función «tokio»): solo para esperar antes de una captura de guion.
+tokio = { version = "1", features = ["time"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Las mismas versiones que usa winit 0.30 (para el menú de la app).
+objc2 = "0.5.2"
+objc2-foundation = { version = "0.2.2", features = ["NSArray", "NSEnumerator", "NSString", "NSThread"] }
+objc2-app-kit = { version = "0.2.2", features = ["NSApplication", "NSMenu", "NSMenuItem", "NSResponder"] }

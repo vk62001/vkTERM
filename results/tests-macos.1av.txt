@@ -1,0 +1,86 @@
+# Fase 1A-V — pruebas automáticas en macOS (2026-11-23 10:51)
+=== cargo test --release (miembros por defecto) ===
+     Running unittests src/main.rs (target/release/deps/vkterm_bench-d0d3fb2c5efa0776)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/release/deps/vkterm_core-247bd85f31d0ea0b)
+test tests::clic_enfoca_y_selecciona_o_va_al_programa ... ok
+test tests::ime_compone_en_el_panel_con_el_foco ... ok
+test tests::las_teclas_van_solo_al_panel_con_el_foco ... ok
+test tests::ningun_atajo_ni_combinacion_con_cmd_llega_al_pty ... ok
+test tests::opcion_que_escribe_llega_como_texto ... ok
+test tests::pegado_con_confirmacion ... ok
+test tests::secuencia_cmd_k_f ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/release/deps/vkterm_engine_alacritty-0eb1a6cd4c2e8138)
+test tests::modo_de_pegado ... ok
+test tests::responde_a_da1_y_a_la_consulta_kitty ... ok
+test tests::texto_colores_y_cursor ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/release/deps/vkterm_pty-46ec14f45a79a2bd)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/pty.rs (target/release/deps/pty-8c41c92e97ce9215)
+test p1_dos_pty_independientes ... ok
+test p2_redimensionado_stty_size ... ok
+test p3_ctrl_c_interrumpe ... ok
+test p3_ctrl_d_termina_cat ... ok
+test p3_ctrl_z_suspende ... ok
+test p4_eof_y_codigo_de_salida ... ok
+test p5_salida_masiva_sin_bloquear_el_otro_panel ... ok
+test p6_cierre_con_hup_y_con_trap ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.36s
+     Running unittests src/lib.rs (target/release/deps/vkterm_reaper-dd46d02dad56c0fb)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/v9-fake-app.rs (target/release/deps/v9_fake_app-1d23717f9971cb42)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/main.rs (target/release/deps/vkterm_reaper-91be2209147faeaf)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/v9.rs (target/release/deps/v9-77ed10e6f3c071c9)
+test v9_kill_9_de_la_app ... ok
+test v9_salida_normal_sin_trabajo_para_el_vigilante ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.59s
+     Running unittests src/lib.rs (target/release/deps/vkterm_session-ac5f02b8bbcf3f7d)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/session.rs (target/release/deps/session-7d41fde5d545c2e5)
+test p1_teclas_solo_al_panel_con_el_foco ... ok
+test p8_cambio_de_modo_en_caliente ... ok
+test p8_pegado_con_y_sin_decset_2004 ... ok
+test p8_varias_lineas_sin_modo_pide_confirmacion ... ok
+test seleccion_copia_graficos_completos ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.83s
+     Running unittests src/lib.rs (target/release/deps/vkterm_term-b2bcb7648dacf394)
+test palette::tests::paleta_xterm ... ok
+test paste::tests::c1_csi_de_8_bits_se_quita ... ok
+test paste::tests::con_modo_hay_corchetes ... ok
+test paste::tests::controles_con_modo_se_conservan_salvo_esc ... ok
+test paste::tests::controles_sin_modo_se_quitan_y_avisan ... ok
+test paste::tests::el_fin_de_corchete_incrustado_no_cierra_el_pegado ... ok
+test paste::tests::sin_modo_no_hay_corchetes ... ok
+test paste::tests::varias_lineas_sin_modo_pide_confirmacion ... ok
+test tests::codificador_de_raton_cumple_los_vectores ... ok
+test tests::codificador_propio_cumple_los_vectores_normativos ... ok
+test width::tests::anchos_basicos ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== motor B (libghostty-vt): cargo test --release -p vkterm-engine-ghostty -p vkterm-session --features vkterm-session/ghostty ===
+     Running unittests src/lib.rs (target/release/deps/vkterm_engine_ghostty-e20b63566b7dae85)
+test tests::modo_de_pegado ... ok
+test tests::opcion_consumida_llega_al_pty ... ok
+test tests::responde_a_da1_y_a_la_consulta_kitty ... ok
+test tests::texto_colores_y_cursor ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/release/deps/vkterm_session-fc67352137b03164)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/session.rs (target/release/deps/session-bfcd029a19a58575)
+test p1_teclas_solo_al_panel_con_el_foco ... ok
+test p8_cambio_de_modo_en_caliente ... ok
+test p8_pegado_con_y_sin_decset_2004 ... ok
+test p8_varias_lineas_sin_modo_pide_confirmacion ... ok
+test seleccion_copia_graficos_completos ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.63s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

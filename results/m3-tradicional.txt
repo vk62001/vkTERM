@@ -1,0 +1,2 @@
+[M3 tradicional] ghostty con 2027                 5 grafemas con desfase frente a wcwidth: emoji + tono: motor 2, wcwidth 4; familia ZWJ: motor 2, wcwidth 6; bandera arcoíris ZWJ: motor 2, wcwidth 3; corazón + VS16: motor 2, wcwidth 1; keycap: motor 2, wcwidth 1
+[M3 tradicional] ghostty sin 2027                 1 grafemas con desfase frente a wcwidth: bandera regional: motor 4, wcwidth 2

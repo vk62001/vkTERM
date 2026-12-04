@@ -1,0 +1,11 @@
+arriba
+
+
+
+
+
+
+
+
+origen
+[cursor fila 0 col 6]

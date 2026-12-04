@@ -1,0 +1,14 @@
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test v9_kill_9_de_la_app ... V9 informe: {"app":94928,"paneles":[{"caso":"normal","procesos":[94937,94936,94932],"sid":94932},{"caso":"ignora-sighup","procesos":[94939,94938,94933],"sid":94933},{"caso":"trabajo-en-otro-grupo","procesos":[94941,94940,94934],"sid":94934},{"caso":"escape-doble-fork-setsid","procesos":[94944,94935],"sid":94935}],"vigilante":94931}
+V9 sesiones vacías a los 1.546441333s; restos: []
+V9 escapado (doble fork + setsid) pid 94943: vivo (límite documentado)
+V9 vigilante 94931 sigue vivo: false
+V9 registro del vigilante:
+vigilante 94931 iniciado
+encontrados [(94932, [94937, 94936]), (94933, [94939, 94938, 94933]), (94934, [94940]), (94935, [])]; SIGKILL a [94939, 94938, 94933]; supervivientes []; 1.51850275s
+test v9_salida_normal_sin_trabajo_para_el_vigilante ... V9 cierre normal; registro del vigilante:
+vigilante 94973 iniciado
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.75s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

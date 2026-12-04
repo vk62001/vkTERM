@@ -1,0 +1,41 @@
+{
+  "grabaciones": [
+    {
+      "args": [],
+      "bytes": 1893,
+      "cierre": "TerminateReport { initial: [], killed: [], survivors: [], elapsed: 2.294167ms }",
+      "cols": 100,
+      "duracion_s": 9.022091916,
+      "entradas": [
+        {
+          "bytes": "ESC[B",
+          "pausa_ms": 6000
+        },
+        {
+          "bytes": "^C",
+          "pausa_ms": 1500
+        },
+        {
+          "bytes": "^C",
+          "pausa_ms": 500
+        }
+      ],
+      "grabado": "SystemTime { tv_sec: 1795383380, tv_nsec: 675997000 }",
+      "home_aislado": true,
+      "nombre": "codex",
+      "programa": "~/.local/bin/codex",
+      "puntos_de_control": [
+        1474,
+        1726,
+        1893,
+        1893
+      ],
+      "respondedor": "alacritty_terminal 0.26.0 (sesgo conocido)",
+      "respuestas_del_terminal": [
+        "ESC[?7uESC[?6cESC[1;1R",
+        "ESC[?6c"
+      ],
+      "rows": 30
+    }
+  ]
+}

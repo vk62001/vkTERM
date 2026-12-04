@@ -1,0 +1,31 @@
+             Std 1003.1-2008 (“POSIX.1”).  See chflags(1) for a list of file flags and their
+             meanings.
+
+     -P      If argument is a symbolic link, list the link itself rather than the object the link
+             references.  This option cancels the -H and -L options.
+
+     -R      Recursively list subdirectories encountered.
+
+     -S      Sort by size (largest file first) before sorting the operands in lexicographical order.
+
+     -T      When printing in the long (-l) format, display complete time information for the file,
+             including month, day, hour, minute, second, and year.  The -D option gives even more
+             control over the output format.  This option is not defined in IEEE Std 1003.1-2008
+             (“POSIX.1”).
+
+     -U      Use time when file was created for sorting or printing.  This option is not defined in
+             IEEE Std 1003.1-2008 (“POSIX.1”).
+
+     -W      Display whiteouts when scanning directories.  This option is not defined in IEEE Std
+             1003.1-2008 (“POSIX.1”).
+
+     -X      When listing recursively, do not descend into directories that would cross file system
+             boundaries.  More specifically, this option will prevent descending into directories
+             that have a different device number.
+
+     -a      Include directory entries whose names begin with a dot (‘.’).
+
+     -b      As -B, but use C escape codes whenever possible.  This option is not defined in IEEE
+             Std 1003.1-2008 (“POSIX.1”).
+:
+[cursor fila 29 col 1]

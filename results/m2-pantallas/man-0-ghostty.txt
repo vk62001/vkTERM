@@ -1,0 +1,31 @@
+LS(1)                                  General Commands Manual                                 LS(1)
+
+NAME
+     ls – list directory contents
+
+SYNOPSIS
+     ls [-@ABCFGHILOPRSTUWabcdefghiklmnopqrstuvwxy1%,] [--color=when] [-D format] [file ...]
+
+DESCRIPTION
+     For each operand that names a file of a type other than directory, ls displays its name as well
+     as any requested, associated information.  For each operand that names a file of type
+     directory, ls displays the names of files contained within that directory, as well as any
+     requested, associated information.
+
+     If no operands are given, the contents of the current directory are displayed.  If more than
+     one operand is given, non-directory operands are displayed first; directory and non-directory
+     operands are sorted separately and in lexicographical order.
+
+     The following options are available:
+
+     -@      Display extended attribute keys and sizes in long (-l) output.
+
+     -A      Include directory entries whose names begin with a dot (‘.’) except for . and ...
+             Automatically set for the super-user unless -I is specified.
+
+     -B      Force printing of non-printable characters (as defined by ctype(3) and current locale
+             settings) in file names as \xxx, where xxx is the numeric value of the character in
+             octal.  This option is not defined in IEEE Std 1003.1-2008 (“POSIX.1”).
+
+:
+[cursor fila 29 col 1]

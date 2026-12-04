@@ -1,0 +1,46 @@
+[M1b] diferencias del barrido original: 1285
+      142  corregida (defecto propio demostrado)
+      240  equivalente
+      606  desviación de libghostty-vt (nuestro codificador sigue la especificación y la referencia)
+       64  permitida (la especificación deja elegir al terminal)
+       73  ambigua
+      160  pendiente
+             21  A1-soltar-tecla-de-texto
+             48  A2-legacy-ctrl-shift-simbolo
+              4  A3-legacy-alt-shift-teclado-numerico
+             24  C1-espacio-legacy
+              6  C2-teclado-numerico-con-texto
+            112  C3-teclas-de-bloqueo
+            240  E1-misma-semantica
+             32  G1-legacy-ctrl-tecla-de-texto
+            164  G2-legacy-c0-modifyotherkeys
+            320  G3-legacy-super
+             52  G4-legacy-teclado-numerico-sin-modificadores
+             38  G5-kitty-alternativas-en-teclado-numerico
+             64  L1-F13-en-legacy
+            160  P1-contrato-de-modificadores
+[M1b] diferencias nuevas tras las correcciones: 13
+       13  corregida (defecto propio demostrado)
+             12  C1-espacio-legacy
+              1  C2-teclado-numerico-con-texto
+[M1b] investigación (diferencias o cambios): 380
+      146  corregida (defecto propio demostrado)
+       21  equivalente
+      106  desviación de libghostty-vt (nuestro codificador sigue la especificación y la referencia)
+        3  permitida (la especificación deja elegir al terminal)
+       44  ambigua
+       60  pendiente
+             28  A1-soltar-tecla-de-texto
+             10  A3-legacy-alt-shift-teclado-numerico
+              6  A4-legacy-ctrl-alt-asterisco-mas
+             70  C2-teclado-numerico-con-texto
+             40  C3-teclas-de-bloqueo
+             36  C4-teclado-numerico-en-legacy
+             21  E1-misma-semantica
+             12  G2-legacy-c0-modifyotherkeys
+             14  G4-legacy-teclado-numerico-sin-modificadores
+             80  G5-kitty-alternativas-en-teclado-numerico
+              3  L2-shifted-key-con-bloq-mayus
+             60  P3-alt-consumido-con-report-all-keys
+[M1b] suma de la clasificación 1285 = diferencias originales 1285: sí
+[M1b] barrido tras las correcciones: 13392 casos, 1180 diferencias; salidas de libghostty-vt distintas de las guardadas: 0

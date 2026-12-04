@@ -1,0 +1,31 @@
+  3 línea 03: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+  4 línea 04: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+  5 línea 05: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+  6 línea 06: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+  7 línea 07: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+  8 línea 08: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+  9 línea 09: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 10 línea 10: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 11 línea 11: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 12 línea 12: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 13 línea 13: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 14 línea 14: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 15 línea 15: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 16 línea 16: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 17 línea 17: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 18 línea 18: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 19 línea 19: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 20 línea 20: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 21 línea 21: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 22 línea 22: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 23 línea 23: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 24 línea 24: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 25 línea 25: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 26 línea 26: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 27 línea 27: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 28 línea 28: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 29 línea 29: año ñandú café 中文字 한국어 😀 é ─│┌┐        fin
+ 30 hola ñandú 中文 😀 línea 30: año ñandú café 中文字 한국어 😀 é ─│┌┐     fin
+muestra.txt [+]                                                                   30,25-19        3%
+:set number
+[cursor fila 27 col 22]

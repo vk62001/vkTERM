@@ -1,0 +1,11 @@
+{
+  "delta_mib": 0.15625,
+  "medida": "M6 memoria por 10 000 líneas de 80 columnas",
+  "motor": "ghostty",
+  "rss_kib_final": 3424,
+  "rss_kib_tras_calentamiento": 3264,
+  "scrollback_filas": [
+    977,
+    913
+  ]
+}

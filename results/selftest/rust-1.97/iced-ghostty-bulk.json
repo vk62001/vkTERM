@@ -1,0 +1,71 @@
+{
+  "bytes_leidos_panel_b": 2497368792,
+  "dibujo_fotograma_ms": {
+    "max": 0.15912500000000002,
+    "n": 1072,
+    "p50": 0.09125,
+    "p95": 0.105833,
+    "p99": 0.126375
+  },
+  "duracion_s": 9.002779792,
+  "escenario": "Bulk",
+  "eventos": "sintetizados (inyectados en el núcleo)",
+  "geometria": [
+    {
+      "coincide": true,
+      "interfaz": [
+        63,
+        36
+      ],
+      "motor": [
+        63,
+        36
+      ],
+      "panel": 0,
+      "pty": [
+        63,
+        36
+      ]
+    },
+    {
+      "coincide": true,
+      "interfaz": [
+        63,
+        36
+      ],
+      "motor": [
+        63,
+        36
+      ],
+      "panel": 1,
+      "pty": [
+        63,
+        36
+      ]
+    }
+  ],
+  "interfaz": "iced 0.14.0",
+  "intervalo_entre_fotogramas_ms": {
+    "max": 10.185917,
+    "n": 1071,
+    "p50": 8.152667000000001,
+    "p95": 9.41325,
+    "p99": 9.510584000000001
+  },
+  "latencia_entrada_a_dibujo_ms": {
+    "max": 0.7722920000000001,
+    "n": 300,
+    "p50": 0.478709,
+    "p95": 0.532958,
+    "p99": 0.5502499999999999
+  },
+  "manejo_evento_ms": {
+    "max": 0.014542000000000001,
+    "n": 1500,
+    "p50": 0.0006670000000000001,
+    "p95": 0.006833,
+    "p99": 0.009292
+  },
+  "motor": "Ghostty",
+  "sondas_sin_respuesta": 0
+}

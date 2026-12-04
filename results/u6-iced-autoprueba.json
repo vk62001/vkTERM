@@ -1,0 +1,71 @@
+{
+  "interfaz": "iced 0.14.0",
+  "motor": "Ghostty",
+  "escenario": "Intermittent",
+  "eventos": "sintetizados (inyectados en el núcleo)",
+  "duracion_s": 680.116652417,
+  "latencia_entrada_a_dibujo_ms": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+  },
+  "sondas_sin_respuesta": 0,
+  "dibujo_fotograma_ms": {
+    "n": 8103,
+    "p50": 0.37604099999999996,
+    "p95": 0.547625,
+    "p99": 1.115375,
+    "max": 55.795875
+  },
+  "intervalo_entre_fotogramas_ms": {
+    "n": 8102,
+    "p50": 49.329,
+    "p95": 203.0625,
+    "p99": 204.818333,
+    "max": 234.562375
+  },
+  "manejo_evento_ms": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+  },
+  "bytes_leidos_panel_b": 213300000,
+  "geometria": [
+    {
+      "panel": 0,
+      "interfaz": [
+        70,
+        36
+      ],
+      "motor": [
+        70,
+        36
+      ],
+      "pty": [
+        70,
+        36
+      ],
+      "coincide": true
+    },
+    {
+      "panel": 1,
+      "interfaz": [
+        70,
+        36
+      ],
+      "motor": [
+        70,
+        36
+      ],
+      "pty": [
+        70,
+        36
+      ],
+      "coincide": true
+    }
+  ]
+}

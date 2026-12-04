@@ -1,0 +1,3 @@
+negrita tenue cursiva subrizado inverso tachado
+rojo256fondo-rgb colon-rgb brillante
+[cursor fila 1 col 36]

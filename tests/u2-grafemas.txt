@@ -1,0 +1,32 @@
+U2 visual — vkTERM 2.0 Fase 1A-V. Con `cat` en un panel del prototipo (motor libghostty-vt).
+Cada grafema va entre dos barras. Columna de la barra derecha esperada: «sin» = 2027 apagado
+(por defecto), «con» = tras printf '\e[?2027h'. La regla marca las columnas desde 0.
+
+regla      0123456789
+01         |a|   sin 2, con 2   ASCII (U+0061)
+02         |é|   sin 2, con 2   latino precompuesto (U+00E9)
+03         |é|   sin 2, con 2   e + acento combinante (U+0065 U+0301)
+04         |ñ|   sin 2, con 2   ñ (U+00F1)
+05         |中|   sin 3, con 3   CJK (U+4E2D)
+06         |한|   sin 3, con 3   hangul (U+D55C)
+07         |あ|   sin 3, con 3   hiragana (U+3042)
+08         |ｱ|   sin 2, con 2   katakana de ancho medio (U+FF71)
+09         |Ａ|   sin 3, con 3   A de ancho completo (U+FF21)
+10         |😀|   sin 3, con 3   emoji (U+1F600)
+11         |👍🏽|   sin 5, con 3   emoji + tono (U+1F44D U+1F3FD)
+12         |👨‍👩‍👧|   sin 7, con 3   familia ZWJ (U+1F468 U+200D U+1F469 U+200D U+1F467)
+13         |🏳️‍🌈|   sin 4, con 3   bandera arcoíris ZWJ (U+1F3F3 U+FE0F U+200D U+1F308)
+14         |❤️|   sin 2, con 3   corazón + VS16 (U+2764 U+FE0F)
+15         |❤|   sin 2, con 2   corazón sin selector (U+2764)
+16         |😀︎|   sin 3, con 3   emoji + VS15 (U+1F600 U+FE0E)
+17         |🇲🇽|   sin 5, con 3   bandera regional (U+1F1F2 U+1F1FD)
+18         |#️⃣|   sin 2, con 3   keycap (U+0023 U+FE0F U+20E3)
+19         |─|   sin 2, con 2   caja ─ (U+2500)
+20         |┼|   sin 2, con 2   caja ┼ (U+253C)
+21         |█|   sin 2, con 2   bloque █ (U+2588)
+22         ||   sin 2, con 2   Nerd Font PUA U+E0A0 (U+E0A0)
+23         ||   sin 2, con 2   Nerd Font PUA U+F101 (U+F101)
+24         |⌘|   sin 2, con 2   ⌘ (U+2318)
+25         |→|   sin 2, con 2   flecha → (U+2192)
+26         |ß|   sin 2, con 2   ß (U+00DF)
+27         |​|   sin 1, con 1   espacio de ancho cero (U+200B)

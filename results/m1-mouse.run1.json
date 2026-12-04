@@ -1,0 +1,15 @@
+{
+  "medida": "M1 codificador de ratón (modos puestos con DECSET en el motor)",
+  "resultado": {
+    "alacritty": {
+      "fallos": [],
+      "ok": 11,
+      "total": 11
+    },
+    "ghostty": {
+      "fallos": [],
+      "ok": 11,
+      "total": 11
+    }
+  }
+}

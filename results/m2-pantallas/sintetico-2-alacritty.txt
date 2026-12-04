@@ -1,0 +1,2 @@
+abcdXYZefghijkpqrst     z
+[cursor fila 0 col 19]

@@ -1,0 +1,4 @@
+[M3] alacritty  coincide con la función común en 21/27
+[M3] alacritty+2027 coincide con la función común en 21/27
+[M3] ghostty    coincide con la función común en 20/27
+[M3] ghostty+2027 coincide con la función común en 26/27
