@@ -4,7 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-use iced::widget::{Space, button, column, container, mouse_area, text, text_input};
+use iced::widget::{Space, button, column, container, mouse_area};
+use crate::ui::{text, text_input};
 use iced::{Border, Color, Element, Length, Point, Task};
 #[allow(unused_imports)]
 use iced::Shadow;

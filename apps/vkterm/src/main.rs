@@ -31,6 +31,7 @@ mod split;
 mod syntax;
 mod term_view;
 mod theme;
+mod ui;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -42,7 +43,8 @@ use iced::advanced::input_method;
 use iced::futures::channel::mpsc;
 use iced::futures::{SinkExt, StreamExt};
 use iced::keyboard;
-use iced::widget::{Space, button, column, container, mouse_area, row, scrollable, stack, text, text_editor, text_input};
+use iced::widget::{Space, button, column, container, mouse_area, row, scrollable, stack, text_editor};
+use ui::{text, text_input};
 use iced::{Alignment, Border, Color, Element, Font, Length, Padding, Point, Subscription, Task, window};
 use vkterm_model::{Command, Cwd, Effect, KeyResult, Keymap, Layout, Model, PaneId, Role, Tab, WinId};
 use vkterm_mux::{Mux, TermId, TermSpec};
@@ -320,6 +322,7 @@ fn window_settings() -> window::Settings {
 impl App {
     fn new() -> (App, Task<Message>) {
         let settings = Settings::load();
+        ui::set_font(leak_font(&settings.font_family));
         let state = State::load();
         let theme = Theme::load(&settings.theme);
         let reaper = std::env::current_exe().ok().map(|e| e.with_file_name("vkterm-reaper")).filter(|p| p.exists());
@@ -2212,6 +2215,7 @@ impl App {
     /// terminales se recolocan con el ancho nuevo en el siguiente dibujo.
     fn set_font(&mut self, family: &str, save: bool) {
         self.font = leak_font(family);
+        ui::set_font(self.font);
         self.cell.set(None);
         if save {
             self.settings.font_family = family.to_string();

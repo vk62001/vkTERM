@@ -7,7 +7,8 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use iced::widget::{Space, button, column, container, mouse_area, row, scrollable, text, text_input};
+use iced::widget::{Space, button, column, container, mouse_area, row, scrollable};
+use crate::ui::{text, text_input};
 use iced::{Alignment, Border, Color, Element, Length, Task};
 use vkterm_model::{Command, PaneId};
 use vkterm_term::key::{Code, KeyEvent, Mods};
