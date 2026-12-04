@@ -26,6 +26,11 @@ pub fn place(content: &mut Content, cursor: Cursor) {
     let position = fit(cursor.position);
     let selection = Some(cursor.selection.map_or(position, fit));
     content.move_to(Cursor { position, selection });
+    if cursor.selection.is_none() {
+        // Con una selección (aunque esté vacía) la primera flecha solo la quitaría: un
+        // movimiento a la izquierda la quita y deja el cursor donde está.
+        content.perform(Action::Move(Motion::Left));
+    }
 }
 
 const PAIRS: [(char, char); 6] = [('(', ')'), ('[', ']'), ('{', '}'), ('"', '"'), ('\'', '\''), ('`', '`')];
@@ -374,6 +379,73 @@ impl Editor {
         place(&mut d.content, Cursor { position, selection: Some(Position { line: lo, column: 0 }) });
     }
 
+    /// ⌥⌘F: reemplaza todas las apariciones (texto literal, sin distinguir mayúsculas, como
+    /// en la 0.6). Devuelve cuántas; se deshace con un solo ⌘Z.
+    pub fn replace_all(&mut self, find: &str, with: &str) -> usize {
+        let Some(d) = self.doc() else { return 0 };
+        if find.is_empty() {
+            return 0;
+        }
+        let text = d.content.text();
+        let cursor = d.content.cursor();
+        let needle: Vec<char> = find.chars().flat_map(char::to_lowercase).collect();
+        let mut out = String::with_capacity(text.len());
+        let mut n = 0;
+        let mut i = 0;
+        while i < text.len() {
+            let mut lower = text[i..].chars().flat_map(char::to_lowercase);
+            if needle.iter().all(|c| lower.next() == Some(*c)) {
+                // Cuántos bytes ocupa la coincidencia en el original.
+                let mut taken = 0;
+                let mut len = 0;
+                for ch in text[i..].chars() {
+                    if taken >= needle.len() {
+                        break;
+                    }
+                    taken += ch.to_lowercase().count();
+                    len += ch.len_utf8();
+                }
+                out.push_str(with);
+                i += len.max(1);
+                n += 1;
+            } else {
+                let ch = text[i..].chars().next().unwrap_or(' ');
+                out.push(ch);
+                i += ch.len_utf8();
+            }
+        }
+        if n > 0 {
+            let lines: Vec<String> = out.split('\n').map(String::from).collect();
+            self.replace_lines(lines, Cursor { position: cursor.position, selection: None });
+        }
+        n
+    }
+
+    /// Cambia el texto de un archivo abierto (formato, cambio de nombre…), deshacible.
+    pub fn set_text_of(&mut self, path: &Path, text: &str) -> bool {
+        let Some(i) = self.docs.iter().position(|d| d.path == path) else { return false };
+        let active = self.active;
+        self.active = i;
+        let cursor = self.docs[i].content.cursor();
+        self.replace_lines(text.split('\n').map(String::from).collect(), Cursor { position: cursor.position, selection: None });
+        self.active = active;
+        true
+    }
+
+    /// ⌘I: cambia la palabra que se está escribiendo por la sugerencia.
+    pub fn complete(&mut self, insert: &str) {
+        let Some(d) = self.docs.get_mut(self.active) else { return };
+        let c = d.content.cursor();
+        let line = d.content.line(c.position.line).map(|l| l.text.into_owned()).unwrap_or_default();
+        let col = c.position.column.min(line.len());
+        let prefix = line[..col].chars().rev().take_while(|ch| ch.is_alphanumeric() || *ch == '_').count();
+        place(&mut d.content, Cursor { position: c.position, selection: None });
+        for _ in 0..prefix {
+            d.content.perform(Action::Edit(Edit::Backspace));
+        }
+        self.perform(Action::Edit(Edit::Paste(std::sync::Arc::new(insert.to_string()))));
+    }
+
     /// La línea del cursor con su salto (⌘C y ⌘X sin selección, como VS Code).
     pub fn current_line(&self) -> Option<String> {
         let d = self.doc()?;
@@ -458,12 +530,22 @@ mod tests {
         assert_eq!(e.doc().unwrap().content.selection().as_deref(), Some("fn a() {\n    dos();\n"));
         assert_eq!(e.current_line().as_deref(), Some("    uno();\n"));
         assert!(e.doc().unwrap().dirty);
+        // Tras colocar el cursor, la primera flecha ya mueve.
+        at(&mut e, 1, 4, None);
+        e.perform(Action::Move(Motion::Right));
+        assert_eq!(e.doc().unwrap().content.cursor().position, Position { line: 1, column: 5 });
+        assert_eq!(e.doc().unwrap().content.cursor().selection, None);
         // Una línea o columna que no existe se queda al final (antes, cosmic-text se caía).
         at(&mut e, 99, 99, None);
         assert_eq!(e.doc().unwrap().content.cursor().position, Position { line: 4, column: 0 });
         at(&mut e, 1, 99, None);
         assert_eq!(e.doc().unwrap().content.cursor().position, Position { line: 1, column: 10 });
         let _ = std::fs::remove_dir_all(dir);
+        assert_eq!(e.replace_all("UNO", "one"), 1);
+        assert!(text(&e).contains("one();") && !text(&e).contains("uno"));
+        assert_eq!(e.replace_all("zzz", "x"), 0);
+        e.undo();
+        assert!(text(&e).contains("uno();"), "un solo ⌘Z");
         let (mut p, dir) = editor_con("x = 1\n", "a.py");
         p.toggle_comment();
         assert_eq!(text(&p), "# x = 1\n");

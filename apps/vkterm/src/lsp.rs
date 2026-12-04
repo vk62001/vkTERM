@@ -45,6 +45,152 @@ pub enum Event {
     Hover(String),
     /// Un aviso para la barra de estado.
     Note(String),
+    /// ⇧F12: dónde se usa (archivo, línea y columna UTF-16).
+    References(Vec<(PathBuf, usize, usize)>),
+    /// ⌘⇧O: símbolos del archivo (nombre, tipo, línea).
+    Symbols(PathBuf, Vec<(String, String, usize)>),
+    /// ⌘I: sugerencias (etiqueta, texto que se inserta, detalle).
+    Completions(Vec<(String, String, String)>),
+    /// Formato o cambio de nombre: cambios por archivo.
+    Edits(Vec<(PathBuf, Vec<TextEdit>)>, &'static str),
+}
+
+/// Un cambio de texto del servidor (posiciones en UTF-16).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextEdit {
+    pub start: (usize, usize),
+    pub end: (usize, usize),
+    pub text: String,
+}
+
+/// Aplica los cambios a un texto (todos referidos al texto original).
+pub fn apply_edits(text: &str, edits: &[TextEdit]) -> String {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let mut starts = Vec::with_capacity(lines.len());
+    let mut at = 0;
+    for l in &lines {
+        starts.push(at);
+        at += l.len() + 1;
+    }
+    let offset = |(line, col16): (usize, usize)| -> usize {
+        match lines.get(line) {
+            Some(l) => starts[line] + byte_col(l, col16),
+            None => text.len(),
+        }
+    };
+    let mut spans: Vec<(usize, usize, &str)> = edits.iter().map(|e| (offset(e.start), offset(e.end).max(offset(e.start)), e.text.as_str())).collect();
+    spans.sort_by_key(|s| std::cmp::Reverse((s.0, s.1)));
+    let mut out = text.to_string();
+    for (a, b, t) in spans {
+        if a <= b && b <= out.len() && out.is_char_boundary(a) && out.is_char_boundary(b) {
+            out.replace_range(a..b, t);
+        }
+    }
+    out
+}
+
+fn text_edits(v: &Value) -> Vec<TextEdit> {
+    v.as_array()
+        .map(|a| a.iter().map(|e| TextEdit { start: pos(e.pointer("/range/start").unwrap_or(&Value::Null)), end: pos(e.pointer("/range/end").unwrap_or(&Value::Null)), text: e.get("newText").and_then(Value::as_str).unwrap_or("").to_string() }).collect())
+        .unwrap_or_default()
+}
+
+/// Un WorkspaceEdit: `changes` o `documentChanges`.
+fn workspace_edits(v: &Value) -> Vec<(PathBuf, Vec<TextEdit>)> {
+    let mut out = Vec::new();
+    if let Some(m) = v.get("changes").and_then(Value::as_object) {
+        for (uri, edits) in m {
+            if let Some(p) = path_of(uri) {
+                out.push((p, text_edits(edits)));
+            }
+        }
+    }
+    if let Some(a) = v.get("documentChanges").and_then(Value::as_array) {
+        for d in a {
+            if let (Some(p), Some(edits)) = (d.pointer("/textDocument/uri").and_then(Value::as_str).and_then(path_of), d.get("edits")) {
+                out.push((p, text_edits(edits)));
+            }
+        }
+    }
+    out
+}
+
+/// Texto que inserta una sugerencia, sin las marcas de fragmento ($1, ${2:x}).
+fn plain_snippet(s: &str) -> String {
+    let mut out = String::new();
+    let mut it = s.chars().peekable();
+    while let Some(c) = it.next() {
+        if c == '$' {
+            match it.peek() {
+                Some(d) if d.is_ascii_digit() => {
+                    while it.peek().is_some_and(|d| d.is_ascii_digit()) {
+                        it.next();
+                    }
+                    continue;
+                }
+                Some('{') => {
+                    it.next();
+                    while it.peek().is_some_and(|d| d.is_ascii_digit()) {
+                        it.next();
+                    }
+                    if it.peek() == Some(&':') {
+                        it.next();
+                    }
+                    let mut depth = 1;
+                    for d in it.by_ref() {
+                        match d {
+                            '{' => depth += 1,
+                            '}' => {
+                                depth -= 1;
+                                if depth == 0 {
+                                    break;
+                                }
+                            }
+                            _ => {}
+                        }
+                        out.push(d);
+                    }
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        out.push(c);
+    }
+    out
+}
+
+fn symbol_kind(k: u64) -> &'static str {
+    match k {
+        2 => "módulo",
+        5 => "clase",
+        6 => "método",
+        8 => "campo",
+        9 => "constructor",
+        10 => "enum",
+        11 => "interfaz",
+        12 => "función",
+        13 => "variable",
+        14 => "constante",
+        22 => "variante",
+        23 => "struct",
+        26 => "tipo",
+        _ => "",
+    }
+}
+
+fn symbols_into(v: &Value, prefix: &str, out: &mut Vec<(String, String, usize)>) {
+    for s in v.as_array().into_iter().flatten() {
+        let name = s.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+        let kind = symbol_kind(s.get("kind").and_then(Value::as_u64).unwrap_or(0)).to_string();
+        // DocumentSymbol (con selectionRange e hijos) o SymbolInformation (con location).
+        let line = s.pointer("/selectionRange/start/line").or_else(|| s.pointer("/location/range/start/line")).and_then(Value::as_u64).unwrap_or(0) as usize;
+        let full = if prefix.is_empty() { name.clone() } else { format!("{prefix}::{name}") };
+        out.push((full.clone(), kind, line));
+        if let Some(children) = s.get("children") {
+            symbols_into(children, &full, out);
+        }
+    }
 }
 
 /// El servidor de un lenguaje: nombre, programas posibles, argumentos y lenguajes LSP.
@@ -221,6 +367,11 @@ enum Pending {
     Initialize,
     Definition,
     Hover,
+    References,
+    Symbols(PathBuf),
+    Completion,
+    Format(PathBuf),
+    Rename,
 }
 
 struct Server {
@@ -264,7 +415,13 @@ impl Server {
                     "publishDiagnostics": { "relatedInformation": false },
                     "definition": { "linkSupport": true },
                     "hover": { "contentFormat": ["plaintext", "markdown"] },
+                    "references": {},
+                    "documentSymbol": { "hierarchicalDocumentSymbolSupport": true },
+                    "completion": { "completionItem": { "snippetSupport": false } },
+                    "formatting": {},
+                    "rename": { "prepareSupport": false },
                 },
+                "workspace": { "workspaceEdit": { "documentChanges": true } },
             },
         });
         s.request_raw("initialize", params, Pending::Initialize);
@@ -514,6 +671,34 @@ impl Lsp {
         true
     }
 
+    pub fn references(&mut self, root: &Path, path: &Path, line: usize, col16: usize) -> bool {
+        let Some(s) = self.server_for(root, path).filter(|s| s.open.contains_key(path)) else { return false };
+        s.request_raw("textDocument/references", json!({ "textDocument": { "uri": uri(path) }, "position": { "line": line, "character": col16 }, "context": { "includeDeclaration": true } }), Pending::References);
+        true
+    }
+
+    pub fn completion(&mut self, root: &Path, path: &Path, line: usize, col16: usize) -> bool {
+        self.position_request(root, path, line, col16, "textDocument/completion", Pending::Completion)
+    }
+
+    pub fn symbols(&mut self, root: &Path, path: &Path) -> bool {
+        let Some(s) = self.server_for(root, path).filter(|s| s.open.contains_key(path)) else { return false };
+        s.request_raw("textDocument/documentSymbol", json!({ "textDocument": { "uri": uri(path) } }), Pending::Symbols(path.to_path_buf()));
+        true
+    }
+
+    pub fn format(&mut self, root: &Path, path: &Path, tab: usize, spaces: bool) -> bool {
+        let Some(s) = self.server_for(root, path).filter(|s| s.open.contains_key(path)) else { return false };
+        s.request_raw("textDocument/formatting", json!({ "textDocument": { "uri": uri(path) }, "options": { "tabSize": tab, "insertSpaces": spaces } }), Pending::Format(path.to_path_buf()));
+        true
+    }
+
+    pub fn rename(&mut self, root: &Path, path: &Path, line: usize, col16: usize, name: &str) -> bool {
+        let Some(s) = self.server_for(root, path).filter(|s| s.open.contains_key(path)) else { return false };
+        s.request_raw("textDocument/rename", json!({ "textDocument": { "uri": uri(path) }, "position": { "line": line, "character": col16 }, "newName": name }), Pending::Rename);
+        true
+    }
+
     pub fn diagnostics(&self, path: &Path) -> &[Diag] {
         self.diags.get(path).map(Vec::as_slice).unwrap_or(&[])
     }
@@ -643,6 +828,43 @@ fn handle(s: &mut Server, m: Value, diags: &mut HashMap<PathBuf, Vec<Diag>>, eve
                     let t = plain(&hover_text(result.get("contents").unwrap_or(&Value::Null)));
                     events.push(if t.is_empty() { Event::Note("Sin información".into()) } else { Event::Hover(t) });
                 }
+                Pending::References => {
+                    let v: Vec<_> = result.as_array().into_iter().flatten().filter_map(|l| location(l)).collect();
+                    events.push(if v.is_empty() { Event::Note("Sin referencias".into()) } else { Event::References(v) });
+                }
+                Pending::Symbols(path) => {
+                    let mut v = Vec::new();
+                    symbols_into(&result, "", &mut v);
+                    events.push(if v.is_empty() { Event::Note("Sin símbolos".into()) } else { Event::Symbols(path, v) });
+                }
+                Pending::Completion => {
+                    let items = result.get("items").unwrap_or(&result);
+                    let v: Vec<(String, String, String)> = items
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .take(300)
+                        .map(|i| {
+                            let label = i.get("label").and_then(Value::as_str).unwrap_or("").trim().to_string();
+                            let insert = i.pointer("/textEdit/newText").or_else(|| i.get("insertText")).and_then(Value::as_str).map(plain_snippet).unwrap_or_else(|| label.clone());
+                            let detail = i.get("detail").and_then(Value::as_str).unwrap_or("").to_string();
+                            (label, insert, detail)
+                        })
+                        .collect();
+                    events.push(if v.is_empty() { Event::Note("Sin sugerencias".into()) } else { Event::Completions(v) });
+                }
+                Pending::Format(_) if m.get("error").is_some() => {
+                    let err = m.pointer("/error/message").and_then(Value::as_str).unwrap_or("error");
+                    events.push(Event::Note(format!("No se pudo dar formato: {}", err.lines().next().unwrap_or(err))));
+                }
+                Pending::Format(path) => {
+                    let edits = text_edits(&result);
+                    events.push(if edits.is_empty() { Event::Note("El formato ya está bien".into()) } else { Event::Edits(vec![(path, edits)], "Formato aplicado") });
+                }
+                Pending::Rename => match m.get("error").and_then(|e| e.get("message")).and_then(Value::as_str) {
+                    Some(err) => events.push(Event::Note(format!("No se pudo cambiar el nombre: {err}"))),
+                    None => events.push(Event::Edits(workspace_edits(&result), "Nombre cambiado")),
+                },
             }
         }
         _ => {}
@@ -681,6 +903,21 @@ mod tests {
         let mut r = BufReader::new(raw.as_bytes());
         assert_eq!(read_message(&mut r).unwrap()["id"], 1);
         assert!(read_message(&mut r).is_none());
+    }
+
+    #[test]
+    fn cambios_simbolos_y_sugerencias() {
+        let e = |a: (usize, usize), b: (usize, usize), t: &str| TextEdit { start: a, end: b, text: t.into() };
+        let text = "fn ñu() {\n  ñu()\n}";
+        let out = apply_edits(text, &[e((0, 3), (0, 5), "gnu"), e((1, 2), (1, 4), "gnu"), e((1, 0), (1, 2), "    ")]);
+        assert_eq!(out, "fn gnu() {\n    gnu()\n}");
+        let ws = json!({ "documentChanges": [{ "textDocument": { "uri": "file:///a.rs", "version": 1 }, "edits": [{ "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 0, "character": 1 } }, "newText": "b" }] }] });
+        assert_eq!(workspace_edits(&ws), vec![(PathBuf::from("/a.rs"), vec![e((0, 0), (0, 1), "b")])]);
+        let syms = json!([{ "name": "S", "kind": 23, "selectionRange": { "start": { "line": 2 } }, "children": [{ "name": "f", "kind": 6, "selectionRange": { "start": { "line": 3 } } }] }]);
+        let mut v = Vec::new();
+        symbols_into(&syms, "", &mut v);
+        assert_eq!(v, vec![("S".into(), "struct".into(), 2), ("S::f".into(), "método".into(), 3)]);
+        assert_eq!(plain_snippet("println!(${1:x}, $2)$0"), "println!(x, )");
     }
 
     #[test]

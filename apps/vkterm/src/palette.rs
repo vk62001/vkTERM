@@ -18,6 +18,8 @@ pub enum Pick {
     OpenAt(PathBuf, usize),
     /// Rama con la que comparar en el control de código fuente.
     Compare(String),
+    /// Una sugerencia del servidor de lenguaje: el texto que se inserta.
+    Insert(String),
 }
 
 #[derive(Clone, Debug)]
@@ -39,6 +41,10 @@ pub enum Kind {
     Search,
     /// Ramas para comparar.
     Branches,
+    /// Del servidor de lenguaje: referencias, símbolos y sugerencias.
+    References,
+    Symbols,
+    Completions,
 }
 
 impl Kind {
@@ -52,6 +58,9 @@ impl Kind {
             Kind::Shortcuts => "Busca un atajo…",
             Kind::Search => "Busca texto en los archivos de la carpeta…",
             Kind::Branches => "Elige la rama con la que comparar…",
+            Kind::References => "Referencias (Enter para ir)…",
+            Kind::Symbols => "Ir a un símbolo del archivo…",
+            Kind::Completions => "Sugerencias (Enter para insertar)…",
         }
     }
 }

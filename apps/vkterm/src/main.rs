@@ -1605,6 +1605,40 @@ impl App {
                 }
                 Task::none()
             }
+            Command::FindReferences | Command::TriggerSuggest | Command::GoToSymbol | Command::FormatDocument => {
+                let Some((root, path, line, col)) = self.lsp_position() else { return Task::none() };
+                let sent = match cmd {
+                    Command::FindReferences => self.lsp.references(&root, &path, line, col),
+                    Command::TriggerSuggest => self.lsp.completion(&root, &path, line, col),
+                    Command::GoToSymbol => self.lsp.symbols(&root, &path),
+                    _ => {
+                        let tabs = self.ide_editor_pane().and_then(|p| match self.views.get(&p) {
+                            Some(View::Editor(ed)) => ed.doc().map(|d| d.content.lines().any(|l| l.text.starts_with('\t'))),
+                            _ => None,
+                        });
+                        self.lsp.format(&root, &path, 4, !tabs.unwrap_or(false))
+                    }
+                };
+                if !sent {
+                    self.note("No hay servidor de lenguaje para este archivo");
+                }
+                Task::none()
+            }
+            Command::RenameSymbol => {
+                let Some((_, path, line, col)) = self.lsp_position() else { return Task::none() };
+                let word = self.ide_editor_pane().and_then(|p| match self.views.get(&p) {
+                    Some(View::Editor(ed)) => ed.doc().and_then(|d| d.content.line(line).map(|l| l.text.into_owned())),
+                    _ => None,
+                });
+                let word = word.map(|l| {
+                    let b = lsp::byte_col(&l, col);
+                    let is_id = |c: char| c.is_alphanumeric() || c == '_';
+                    let start = l[..b].char_indices().rev().take_while(|(_, c)| is_id(*c)).last().map_or(b, |(i, _)| i);
+                    let end = l[b..].char_indices().find(|(_, c)| !is_id(*c)).map_or(l.len(), |(i, _)| b + i);
+                    l[start..end].to_string()
+                });
+                self.prompt_rename_symbol(path, line, col, word.unwrap_or_default())
+            }
             Command::GoToDefinition | Command::ShowHover => {
                 let Some((root, path, line, col)) = self.lsp_position() else { return Task::none() };
                 let sent = if cmd == Command::GoToDefinition { self.lsp.definition(&root, &path, line, col) } else { self.lsp.hover(&root, &path, line, col) };
@@ -1643,6 +1677,7 @@ impl App {
                 let fx = self.model.get_mut().focus_pane(p);
                 self.apply(fx)
             }
+            Command::EditorReplace => self.replace_prompt(),
             Command::EditorGotoLine => {
                 if self.ide_editor_pane().and_then(|p| match self.views.get(&p) {
                     Some(View::Editor(ed)) => ed.doc().map(|d| d.path.clone()),
@@ -1932,6 +1967,12 @@ impl App {
             }
             Some(Pick::OpenFile(f)) => self.open_file(&f),
             Some(Pick::OpenAt(f, line)) => self.open_file_at(&f, line),
+            Some(Pick::Insert(t)) => {
+                if let Some(View::Editor(ed)) = self.ide_editor_pane().and_then(|p| self.views.get_mut(&p)) {
+                    ed.complete(&t);
+                }
+                Task::none()
+            }
             Some(Pick::Compare(b)) => {
                 self.scm_set_target(b);
                 Task::none()
@@ -2001,6 +2042,58 @@ impl App {
                     self.hover = None;
                     tasks.push(self.open_file(&path));
                     self.editor_goto(&path, line, col16, None);
+                }
+                lsp::Event::References(locs) => {
+                    let root = self.ide_folder().unwrap_or_default();
+                    let items = locs
+                        .into_iter()
+                        .map(|(path, line, _)| {
+                            let text = std::fs::read_to_string(&path).ok().and_then(|t| t.lines().nth(line).map(|l| l.trim().to_string())).unwrap_or_default();
+                            let rel = path.strip_prefix(&root).unwrap_or(&path).display().to_string();
+                            Item { label: text, detail: format!("{rel}:{}", line + 1), pick: Pick::OpenAt(path, line + 1) }
+                        })
+                        .collect();
+                    tasks.push(self.open_palette(Kind::References, items));
+                }
+                lsp::Event::Symbols(path, syms) => {
+                    let items = syms.into_iter().map(|(name, kind, line)| Item { label: name, detail: format!("{kind} · {}", line + 1), pick: Pick::OpenAt(path.clone(), line + 1) }).collect();
+                    tasks.push(self.open_palette(Kind::Symbols, items));
+                }
+                lsp::Event::Completions(list) => {
+                    let items = list.into_iter().map(|(label, insert, detail)| Item { label, detail, pick: Pick::Insert(insert) }).collect();
+                    tasks.push(self.open_palette(Kind::Completions, items));
+                }
+                lsp::Event::Edits(changes, done) => {
+                    let n = changes.len();
+                    let mut failed = None;
+                    for (path, edits) in changes {
+                        let open = match self.ide_editor_pane().and_then(|p| self.views.get(&p)) {
+                            Some(View::Editor(ed)) => ed.docs.iter().find(|d| d.path == path).map(|d| d.content.text()),
+                            _ => None,
+                        };
+                        match open {
+                            Some(text) => {
+                                let new = lsp::apply_edits(&text, &edits);
+                                if let Some(View::Editor(ed)) = self.ide_editor_pane().and_then(|p| self.views.get_mut(&p)) {
+                                    ed.set_text_of(&path, &new);
+                                }
+                            }
+                            // Los que no están abiertos se cambian en el disco.
+                            None => match std::fs::read_to_string(&path) {
+                                Ok(text) => {
+                                    if let Err(e) = config::write_atomic(&path, &lsp::apply_edits(&text, &edits)) {
+                                        failed = Some(format!("{}: {e}", path.display()));
+                                    }
+                                }
+                                Err(e) => failed = Some(format!("{}: {e}", path.display())),
+                            },
+                        }
+                    }
+                    self.note(match failed {
+                        Some(f) => format!("No se pudo cambiar {f}"),
+                        None if n > 1 => format!("{done} en {n} archivos (los abiertos, sin guardar)"),
+                        None => done.to_string(),
+                    });
                 }
             }
         }
@@ -2578,7 +2671,13 @@ fn all_commands() -> Vec<Command> {
         Command::ShowExplorer,
         Command::GoToDefinition,
         Command::ShowHover,
+        Command::FindReferences,
+        Command::TriggerSuggest,
+        Command::RenameSymbol,
+        Command::FormatDocument,
+        Command::GoToSymbol,
         Command::EditorGotoLine,
+        Command::EditorReplace,
         Command::EditorPrevTab,
         Command::EditorNextTab,
         Command::ZoomPane,
@@ -2638,6 +2737,7 @@ fn editor_shortcut(ev: &KeyEvent) -> Option<Command> {
         (m, _, Some(']')) if m == cmd => Command::EditorIndent,
         (m, _, Some('[')) if m == cmd => Command::EditorOutdent,
         (m, _, Some('g')) if m == ctrl => Command::EditorGotoLine,
+        (m, _, Some('f')) if m == cmd | alt => Command::EditorReplace,
         _ => return None,
     })
 }

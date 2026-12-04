@@ -40,6 +40,11 @@ pub enum PromptAction {
     Rename(PathBuf),
     /// ⌃G: ir a esa línea del archivo.
     GotoLine(PathBuf),
+    /// ⌥⌘F: qué buscar y, después, con qué reemplazarlo.
+    ReplaceFind,
+    ReplaceWith(String),
+    /// ⌘K ⌘R: archivo y posición (columna UTF-16) del símbolo.
+    RenameSymbol(PathBuf, usize, usize),
 }
 
 pub struct Prompt {
@@ -128,6 +133,19 @@ impl App {
         }
     }
 
+    pub(crate) fn prompt_rename_symbol(&mut self, path: PathBuf, line: usize, col: usize, word: String) -> Task<Message> {
+        self.prompt("Nuevo nombre del símbolo", word, PromptAction::RenameSymbol(path, line, col))
+    }
+
+    /// ⌥⌘F: pregunta qué buscar (la selección, si hay).
+    pub(crate) fn replace_prompt(&mut self) -> Task<Message> {
+        let sel = match self.ide_editor_pane().and_then(|p| self.views.get(&p)) {
+            Some(View::Editor(ed)) if ed.doc().is_some() => ed.doc().and_then(|d| d.content.selection()).filter(|s| !s.contains('\n')).unwrap_or_default(),
+            _ => return Task::none(),
+        };
+        self.prompt("Reemplazar en el archivo: buscar", sel, PromptAction::ReplaceFind)
+    }
+
     /// ⌃G «Editor: ir a la línea…».
     pub(crate) fn goto_line_prompt(&mut self) -> Task<Message> {
         let p = self.ide_editor_pane();
@@ -142,6 +160,37 @@ impl App {
 
     pub(crate) fn prompt_submit(&mut self) -> Task<Message> {
         let Some(p) = self.prompt.take() else { return Task::none() };
+        match &p.action {
+            PromptAction::ReplaceFind if !p.value.is_empty() => {
+                let find = p.value.clone();
+                return self.prompt(&format!("Reemplazar «{find}» con"), String::new(), PromptAction::ReplaceWith(find));
+            }
+            PromptAction::ReplaceFind => return self.refocus(),
+            PromptAction::RenameSymbol(path, line, col) => {
+                let name = p.value.trim().to_string();
+                if !name.is_empty() {
+                    if let Some(root) = self.ide_folder() {
+                        if !self.lsp.rename(&root, path, *line, *col, &name) {
+                            self.note("No hay servidor de lenguaje para este archivo");
+                        }
+                    }
+                }
+                return self.refocus();
+            }
+            PromptAction::ReplaceWith(find) => {
+                let n = match self.ide_editor_pane().and_then(|e| self.views.get_mut(&e)) {
+                    Some(View::Editor(ed)) => ed.replace_all(find, &p.value),
+                    _ => 0,
+                };
+                self.note(match n {
+                    0 => format!("«{find}» no aparece en el archivo"),
+                    1 => "1 reemplazo (⌘Z lo deshace)".to_string(),
+                    n => format!("{n} reemplazos (⌘Z los deshace)"),
+                });
+                return self.refocus();
+            }
+            _ => {}
+        }
         if let PromptAction::GotoLine(path) = &p.action {
             return match p.value.trim().parse::<usize>() {
                 Ok(n) if n > 0 => self.open_file_at(path, n),
@@ -162,7 +211,7 @@ impl App {
                 }),
                 PromptAction::NewFolder(d) => files::create_dir(&root, d, &p.value).map(|f| format!("Creada {}", f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())),
                 PromptAction::Rename(path) => files::rename(&root, path, &p.value).map(|f| format!("Renombrado a {}", f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())),
-                PromptAction::GotoLine(_) => Ok(String::new()),
+                PromptAction::GotoLine(_) | PromptAction::ReplaceFind | PromptAction::ReplaceWith(_) | PromptAction::RenameSymbol(..) => Ok(String::new()),
             }
         };
         match result {

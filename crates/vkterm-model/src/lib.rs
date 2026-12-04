@@ -118,6 +118,8 @@ pub enum Command {
     /// ⌘⌥← / ⌘⌥→ en el IDE: pestaña anterior o siguiente del editor.
     EditorPrevTab,
     EditorNextTab,
+    /// ⌥⌘F: reemplazar en el archivo.
+    EditorReplace,
     /// ⌘K Z: el panel con el foco ocupa toda la pestaña (otra vez, vuelve).
     ZoomPane,
     /// ⌘K ⌘C: copiar todo el historial del terminal con el foco.
@@ -135,6 +137,13 @@ pub enum Command {
     GoToDefinition,
     /// ⌘K ⌘I: información del símbolo bajo el cursor.
     ShowHover,
+    /// ⇧F12 referencias, ⌘I sugerencias, ⌘K ⌘R cambiar el nombre, ⌘K ⌘F formato, ⌘⇧O
+    /// símbolos del archivo.
+    FindReferences,
+    TriggerSuggest,
+    RenameSymbol,
+    FormatDocument,
+    GoToSymbol,
     /// F8 / ⇧F8: siguiente o anterior error o aviso del archivo.
     NextProblem,
     PrevProblem,
@@ -215,6 +224,7 @@ impl Command {
             EditorDocEnd => "Editor: fin del archivo".into(),
             EditorPrevTab => "Editor: pestaña anterior".into(),
             EditorNextTab => "Editor: pestaña siguiente".into(),
+            EditorReplace => "Editor: reemplazar en el archivo…".into(),
             ZoomPane => "Ver: ampliar o restaurar el panel".into(),
             CopyHistory => "Ver: copiar todo el historial del panel".into(),
             GitUnstageAll => "Git: quitar todos los cambios preparados".into(),
@@ -226,6 +236,11 @@ impl Command {
             ShowExplorer => "Ver: explorador".into(),
             GoToDefinition => "Lenguaje: ir a la definición".into(),
             ShowHover => "Lenguaje: información del símbolo".into(),
+            FindReferences => "Lenguaje: buscar todas las referencias".into(),
+            TriggerSuggest => "Lenguaje: sugerencias".into(),
+            RenameSymbol => "Lenguaje: cambiar el nombre del símbolo…".into(),
+            FormatDocument => "Lenguaje: dar formato al documento".into(),
+            GoToSymbol => "Lenguaje: ir a un símbolo del archivo…".into(),
             NextProblem => "Lenguaje: siguiente problema".into(),
             PrevProblem => "Lenguaje: problema anterior".into(),
             Quit => "Salir".into(),

@@ -142,6 +142,9 @@ impl Keymap {
         add(code(Mods::NONE, Code::F(12)), Command::GoToDefinition, When::Ide);
         add(code(Mods::NONE, Code::F(8)), Command::NextProblem, When::Ide);
         add(code(Mods::SHIFT, Code::F(8)), Command::PrevProblem, When::Ide);
+        add(code(Mods::SHIFT, Code::F(12)), Command::FindReferences, When::Ide);
+        add(ch(m, 'i'), Command::TriggerSuggest, When::Ide);
+        add(ch(m | Mods::SHIFT, 'o'), Command::GoToSymbol, When::Ide);
         add(code(Mods::SHIFT, Code::PageUp), Command::ScrollPageUp, When::Always);
         add(code(Mods::SHIFT, Code::PageDown), Command::ScrollPageDown, When::Always);
         add(code(m, Code::Home), Command::ScrollTop, When::Always);
@@ -156,6 +159,8 @@ impl Keymap {
         seq(ch(m, 's'), Command::ShowShortcuts);
         seq(ch(m, 'k'), Command::ClearScreen);
         seq(ch(m, 'i'), Command::ShowHover);
+        seq(ch(m, 'r'), Command::RenameSymbol);
+        seq(ch(m, 'f'), Command::FormatDocument);
         seq(ch(Mods::NONE, 'z'), Command::ZoomPane);
         seq(ch(m, 'c'), Command::CopyHistory);
         Keymap { bindings: b, action_mods: m }
