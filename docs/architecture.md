@@ -57,7 +57,9 @@ si el usuario la mueve allí) con:
   proceso por el `ghostty` real con `--config-default-files=false` y el
   perfil de vkTERM. Exporta `VKTERM_HOME` (clave `VKTermHome` del
   Info.plist), `VKTERM_APP_ID` y `ZDOTDIR=config/zsh` (y el ZDOTDIR original
-  en `VKTERM_USER_ZDOTDIR`).
+  en `VKTERM_USER_ZDOTDIR`). Si el perfil aún no se puede leer (al iniciar
+  sesión, macOS reabre la app antes de montar el disco externo del
+  repositorio), espera hasta 30 s.
 - **Info.plist**: sin `CFBundleIconName` (el icono del catálogo de Ghostty
   tendría prioridad), sin su plugin del Dock ni sus servicios, y con las
   actualizaciones automáticas apagadas (además de `auto-update = off`).

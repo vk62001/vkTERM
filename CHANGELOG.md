@@ -15,6 +15,10 @@ Los cambios de cada versión de vkTERM. El formato sigue
   ⌘1–⌘5 no hacían nada y lo escrito iba al editor en vez de al Shell.
   `vkterm .` ahora lo detecta, recarga la configuración y reintenta; si el
   perfil sigue sin poder leerse, avisa y no abre un IDE sin atajos.
+- **Aviso de que falta el archivo de configuración al reiniciar el Mac.** Al
+  iniciar sesión, macOS reabre vkTERM.app antes de montar el disco externo del
+  repositorio, y Ghostty arrancaba sin su perfil. El lanzador de la app ahora
+  espera hasta 30 s a que el perfil se pueda leer.
 
 ## 0.6.0 — 2026-11-05
 

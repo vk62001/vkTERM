@@ -53,6 +53,12 @@ int main(int argc, char **argv) {
     setenv("VKTERM_USER_ZDOTDIR", user_zdotdir, 1);
   setenv("ZDOTDIR", zdotdir, 1);
   snprintf(profile, sizeof profile, "--config-file=%s/config/ghostty/vkterm.ghostty", home);
+  // Al iniciar sesión, macOS reabre vkTERM.app antes de montar los discos
+  // externos: con el repositorio en uno, Ghostty no encontraba el perfil y
+  // arrancaba sin él (ni la tabla `vkterm`). Se espera a poder leerlo, hasta
+  // 30 s; si no aparece, Ghostty muestra su error.
+  const char *path = profile + strlen("--config-file=");
+  for (int i = 0; i < 300 && access(path, R_OK) != 0; i++) usleep(100 * 1000);
 
   char **args = calloc(argc + 3, sizeof *args);
   if (!args) return 1;
