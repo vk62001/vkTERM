@@ -56,7 +56,7 @@ impl Kind {
             Kind::Themes => "Elige un tema de color (↑↓ para verlo)…",
             Kind::Fonts => "Elige una fuente…",
             Kind::Shortcuts => "Busca un atajo…",
-            Kind::Search => "Busca texto en los archivos de la carpeta…",
+            Kind::Search => "Busca texto en los archivos de la carpeta (⌘⇧H para reemplazarlo)…",
             Kind::Branches => "Elige la rama con la que comparar…",
             Kind::References => "Referencias (Enter para ir)…",
             Kind::Symbols => "Ir a un símbolo del archivo…",

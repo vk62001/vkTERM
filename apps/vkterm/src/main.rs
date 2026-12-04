@@ -118,6 +118,8 @@ pub enum Message {
     Dialog(bool),
     /// Uno de los otros botones del diálogo.
     DialogOther(usize),
+    /// ⌘⇧H en «Buscar en los archivos»: reemplazar lo buscado.
+    SearchReplace,
     ContextMenu(PaneId, Point),
     /// Clic derecho en el editor.
     EditorMenu(PaneId),
@@ -703,6 +705,10 @@ impl App {
                         return Routed::Capture(vec![Message::Run(if ev.code == Code::ArrowLeft { Command::FontSmaller } else { Command::FontBigger })]);
                     }
                     Code::Enter => return Routed::Capture(vec![Message::PaletteAccept]),
+                    // En «Buscar en los archivos», ⌘⇧H reemplaza lo buscado en todos.
+                    Code::Key('h') if ev.mods == Mods::SUPER | Mods::SHIFT && self.palette.as_ref().is_some_and(|p| p.kind == Kind::Search) => {
+                        return Routed::Capture(vec![Message::SearchReplace]);
+                    }
                     _ => {}
                 }
             }
@@ -1029,6 +1035,13 @@ impl App {
                     }
                 }
                 self.refocus()
+            }
+            Message::SearchReplace => {
+                let Some(p) = self.palette.take() else { return Task::none() };
+                if p.query.is_empty() {
+                    return self.replace_in_files_prompt();
+                }
+                self.replace_in_files_with(p.query)
             }
             Message::DialogOther(i) => {
                 let Some(mut d) = self.dialog.take() else { return Task::none() };

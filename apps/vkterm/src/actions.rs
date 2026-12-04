@@ -238,6 +238,11 @@ impl App {
         self.refocus()
     }
 
+    /// Pregunta con qué reemplazar `find` en todos los archivos.
+    pub(crate) fn replace_in_files_with(&mut self, find: String) -> Task<Message> {
+        self.prompt(&format!("Reemplazar «{find}» en todos los archivos con (distingue mayúsculas)"), String::new(), PromptAction::ReplaceFilesWith(find))
+    }
+
     /// Cuenta dónde aparece y pide confirmación: en el disco y en los archivos abiertos.
     fn ask_replace_in_files(&mut self, find: String, with: String) {
         let Some(root) = self.ide_folder() else { return };
@@ -328,10 +333,7 @@ impl App {
                 return self.prompt(&format!("Reemplazar «{find}» con"), String::new(), PromptAction::ReplaceWith(find));
             }
             PromptAction::ReplaceFind => return self.refocus(),
-            PromptAction::ReplaceFilesFind if !p.value.is_empty() => {
-                let find = p.value.clone();
-                return self.prompt(&format!("Reemplazar «{find}» en todos los archivos con"), String::new(), PromptAction::ReplaceFilesWith(find));
-            }
+            PromptAction::ReplaceFilesFind if !p.value.is_empty() => return self.replace_in_files_with(p.value.clone()),
             PromptAction::ReplaceFilesFind => return self.refocus(),
             PromptAction::ReplaceFilesWith(find) => {
                 let (find, with) = (find.clone(), p.value.clone());

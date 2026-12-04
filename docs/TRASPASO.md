@@ -155,18 +155,28 @@ lo de la tabla de atajos de la 0.6 (`docs/keybindings.md` de `main`) que tiene s
   el historial; «Fuente…» lista solo las monoespaciadas reales, se prueban al moverse, ← →
   cambian el tamaño.
 
+Cuarta tanda (4-12-2026, guion y capturas): lo que antes quedaba distinto de la 0.6.
+
+- **⌥⌘F** pregunta «Todas» o «Una a una (U)». Una a una selecciona cada aparición (desde el
+  cursor, dando la vuelta) y pregunta abajo, sin tapar el editor: Enter reemplaza, S salta,
+  T reemplaza todas las que quedan, Esc para. Los diálogos admiten más botones con su letra
+  (`Dialog::others`).
+- **Buscar en los archivos (⌘⇧F):** ⌘⇧H dentro de la búsqueda reemplaza lo buscado en todos
+  los archivos (va directo a «con qué»).
+- **Fuente de la interfaz:** pestañas, explorador y barras cambian al momento con «Fuente…»
+  (`ui.rs`: `text` y `text_input` llevan la fuente actual, porque iced fija la de por defecto
+  al arrancar).
+
 ## Lo que falta
 
 1. **Solo el usuario, con teclado y pantalla reales** (una acción pequeña por mensaje).
-   Primero lo de la tercera tanda: «Fuente…» (⌘K ⌘L, flechas, Enter), ⌘D en el editor,
+   Primero lo de la tercera y cuarta tanda (⌥⌘F una a una, ⌘⇧H dentro de ⌘⇧F): «Fuente…» (⌘K ⌘L, flechas, Enter), ⌘D en el editor,
    clic derecho en el editor, dividir el editor. Después lo de la segunda: ⌘clic en un
    enlace, ⌘V de una imagen en Claude Code, ⌥↑↓ y ⌘⇧7, F12 y F8 (con fn), ⌃⇧G con un
    repositorio de verdad, dos ventanas con ⌘⇧N y `vkterm2 .` desde la otra; IME (japonés,
    chino…). Uso diario hasta que sustituya a la 0.6.
-2. **Diferencias con la 0.6 que se quedan así:** ⌥⌘F reemplaza todas a la vez (sin «una a
-   una»); el reemplazo en los archivos es un cuadro (⌘⇧H), no un campo en la vista «Buscar»;
-   ⌘⇧P en el prompt abre la paleta en vez de convertir la pestaña en IDE; la fuente de la
-   interfaz (pestañas, explorador) cambia al volver a abrir la app.
+2. **Diferencia con la 0.6 que se queda así:** ⌘⇧P en el prompt abre la paleta en vez de
+   convertir la pestaña en IDE (para eso, ⌘B ⌘J ⌘P).
 3. **Al final:** fusionar `vkterm2` en `main` (cuando el usuario lo diga) y limpieza
    (quitar vkTERM 0.6, «vkTERM Test» e iTerm si el usuario quiere).
 

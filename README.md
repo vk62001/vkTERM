@@ -41,7 +41,7 @@ nueva en la app que esté abierta.
 | ⌘S · ⌘N · ⌘Z · ⌘⇧Z | Editor: guardar · archivo nuevo · deshacer · rehacer |
 | ⌘D · ⌘⇧L · Esc | Editor: cursor en la siguiente aparición · en todas · volver a uno |
 | ⌘/ (⌘⇧7) · ⌘] ⌘[ · ⌘L · ⌘⇧K · ⌥↑↓ · ⌥⇧↑↓ | Editor: comentar · sangría · seleccionar, borrar, mover y duplicar la línea |
-| ⌘G ⌘⇧G · ⌥⌘F · ⌘⇧H | Siguiente / anterior coincidencia · reemplazar en el archivo · en los archivos |
+| ⌘G ⌘⇧G · ⌥⌘F · ⌘⇧H | Siguiente / anterior coincidencia · reemplazar en el archivo (todas o una a una) · en los archivos (también dentro de ⌘⇧F) |
 | F12 · ⇧F12 · ⌘I · ⌘K ⌘I | Definición · referencias · sugerencias · información (servidor de lenguaje) |
 | ⌘K ⌘R · ⌘K ⌘F · ⌘⇧O · F8 | Renombrar · formato · símbolos · siguiente problema |
 | ⌘K Z · ⌘K ⌘C | Ampliar el panel · copiar todo su historial |
