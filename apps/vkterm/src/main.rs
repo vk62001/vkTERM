@@ -12,6 +12,7 @@ mod explorer;
 mod files;
 mod focus_area;
 mod fuzzy;
+mod gutter;
 mod ipc;
 mod keys;
 #[cfg(target_os = "macos")]
@@ -23,6 +24,7 @@ mod script;
 mod search;
 mod session;
 mod split;
+mod syntax;
 mod term_view;
 mod theme;
 
@@ -931,6 +933,10 @@ impl App {
                 (Code::Backspace, _) => Some(A::Edit(Edit::Backspace)),
                 (Code::ArrowLeft, true) => Some(A::Move(Motion::Home)),
                 (Code::ArrowRight, true) => Some(A::Move(Motion::End)),
+                (Code::ArrowUp, true) => Some(A::Move(Motion::DocumentStart)),
+                (Code::ArrowDown, true) => Some(A::Move(Motion::DocumentEnd)),
+                (Code::PageUp, _) => Some(A::Move(Motion::PageUp)),
+                (Code::PageDown, _) => Some(A::Move(Motion::PageDown)),
                 (Code::ArrowUp, _) => Some(A::Move(Motion::Up)),
                 (Code::ArrowDown, _) => Some(A::Move(Motion::Down)),
                 (Code::ArrowLeft, _) => Some(A::Move(Motion::Left)),
@@ -1807,17 +1813,22 @@ impl App {
             .style(move |_| container::Style { background: Some(ui.tabs_bg.into()), ..Default::default() });
         let body: Element<'a, Message> = match ed.doc() {
             Some(d) => {
-                let hl = if self.theme.dark { iced::highlighter::Theme::Base16Ocean } else { iced::highlighter::Theme::InspiredGitHub };
-                text_editor(&d.content)
+                const TOP: f32 = 6.0;
+                let syn = &self.theme.syntax;
+                let line_no = syntax::color(syn, "line-number").unwrap_or(ui.description);
+                let current_no = syntax::color(syn, "current-line-number").unwrap_or(ui.editor_fg);
+                let settings = syntax::Settings { token: d.syntax(), theme: self.theme.id.clone(), font: self.font };
+                let editor = text_editor(&d.content)
                     .id(ed.id.clone())
                     .on_action(move |a| Message::EditorAction(p, a))
-                    .highlight(&d.syntax(), hl)
+                    .highlight_with::<syntax::Highlighter>(settings, |h, _| h.to_format())
                     .font(self.font)
                     .size(self.font_size)
                     .height(Length::Fill)
-                    .padding(Padding { top: 6.0, right: 8.0, bottom: 6.0, left: 12.0 })
-                    .style(move |_, _| text_editor::Style { background: ui.editor_bg.into(), border: Border::default(), placeholder: ui.description, value: ui.editor_fg, selection: ui.selection_bg })
-                    .into()
+                    .padding(Padding { top: TOP, right: 8.0, bottom: 6.0, left: 8.0 })
+                    .style(move |_, _| text_editor::Style { background: ui.editor_bg.into(), border: Border::default(), placeholder: ui.description, value: ui.editor_fg, selection: ui.selection_bg });
+                let numbers = gutter::Gutter::new(&d.content, self.font, self.font_size, self.cell().0, TOP, line_no, current_no, ui.editor_bg);
+                row![numbers, editor].into()
             }
             None => container(
                 column![

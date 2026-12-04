@@ -38,3 +38,7 @@ libc = "0.2.191"
 
 [profile.release]
 debug = "line-tables-only"
+
+[patch.crates-io]
+# Un método más en text_editor::Content (ver third_party/iced_widget/VKTERM.md).
+iced_widget = { path = "third_party/iced_widget" }
