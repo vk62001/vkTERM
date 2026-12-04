@@ -101,6 +101,37 @@ pub fn offset(text: &str, p: Position) -> usize {
 }
 
 /// Lo contrario de [`offset`].
+/// Dónde aparece `find` en `text` (literal, sin distinguir mayúsculas): rangos de bytes
+/// que no se solapan.
+pub fn matches(text: &str, find: &str) -> Vec<(usize, usize)> {
+    let needle: Vec<char> = find.chars().flat_map(char::to_lowercase).collect();
+    let mut out = Vec::new();
+    if needle.is_empty() {
+        return out;
+    }
+    let mut i = 0;
+    while i < text.len() {
+        let mut lower = text[i..].chars().flat_map(char::to_lowercase);
+        if needle.iter().all(|c| lower.next() == Some(*c)) {
+            // Cuántos bytes ocupa la coincidencia en el original.
+            let mut taken = 0;
+            let mut len = 0;
+            for ch in text[i..].chars() {
+                if taken >= needle.len() {
+                    break;
+                }
+                taken += ch.to_lowercase().count();
+                len += ch.len_utf8();
+            }
+            out.push((i, i + len));
+            i += len.max(1);
+        } else {
+            i += text[i..].chars().next().map_or(1, char::len_utf8);
+        }
+    }
+    out
+}
+
 pub fn position(text: &str, off: usize) -> Position {
     let off = off.min(text.len());
     let before = &text[..off];
@@ -567,43 +598,69 @@ impl Editor {
     /// ⌥⌘F: reemplaza todas las apariciones (texto literal, sin distinguir mayúsculas, como
     /// en la 0.6). Devuelve cuántas; se deshace con un solo ⌘Z.
     pub fn replace_all(&mut self, find: &str, with: &str) -> usize {
+        self.replace_from(find, with, 0, usize::MAX)
+    }
+
+    /// Reemplaza `count` apariciones empezando en el byte `from` y dando la vuelta al final.
+    /// Devuelve cuántas; se deshace con un solo ⌘Z.
+    pub fn replace_from(&mut self, find: &str, with: &str, from: usize, count: usize) -> usize {
         let Some(d) = self.doc() else { return 0 };
-        if find.is_empty() {
-            return 0;
-        }
         let text = d.content.text();
         let cursor = d.content.cursor();
-        let needle: Vec<char> = find.chars().flat_map(char::to_lowercase).collect();
+        let spans = matches(&text, find);
+        let first = spans.iter().position(|s| s.0 >= from).unwrap_or(spans.len());
+        let mut chosen: Vec<(usize, usize)> = spans[first..].iter().chain(&spans[..first]).take(count).copied().collect();
+        chosen.sort();
         let mut out = String::with_capacity(text.len());
-        let mut n = 0;
         let mut i = 0;
-        while i < text.len() {
-            let mut lower = text[i..].chars().flat_map(char::to_lowercase);
-            if needle.iter().all(|c| lower.next() == Some(*c)) {
-                // Cuántos bytes ocupa la coincidencia en el original.
-                let mut taken = 0;
-                let mut len = 0;
-                for ch in text[i..].chars() {
-                    if taken >= needle.len() {
-                        break;
-                    }
-                    taken += ch.to_lowercase().count();
-                    len += ch.len_utf8();
-                }
-                out.push_str(with);
-                i += len.max(1);
-                n += 1;
-            } else {
-                let ch = text[i..].chars().next().unwrap_or(' ');
-                out.push(ch);
-                i += ch.len_utf8();
-            }
+        for (a, b) in &chosen {
+            out.push_str(&text[i..*a]);
+            out.push_str(with);
+            i = *b;
         }
-        if n > 0 {
+        out.push_str(&text[i..]);
+        if !chosen.is_empty() {
             let lines: Vec<String> = out.split('\n').map(String::from).collect();
             self.replace_lines(lines, Cursor { position: cursor.position, selection: None });
         }
-        n
+        chosen.len()
+    }
+
+    /// Cuántas veces aparece `find` en el archivo activo.
+    pub fn count_matches(&self, find: &str) -> usize {
+        self.doc().map_or(0, |d| matches(&d.content.text(), find).len())
+    }
+
+    /// Dónde empieza y acaba la selección (o el cursor), en bytes.
+    pub fn selection_span(&self) -> Option<(usize, usize)> {
+        let d = self.doc()?;
+        let text = d.content.text();
+        let c = d.content.cursor();
+        let a = offset(&text, c.position);
+        let b = c.selection.map_or(a, |s| offset(&text, s));
+        Some((a.min(b), a.max(b)))
+    }
+
+    /// Una a una: selecciona la primera aparición desde el byte `from` (dando la vuelta).
+    pub fn select_match(&mut self, find: &str, from: usize) -> bool {
+        self.single_cursor();
+        let Some(d) = self.docs.get_mut(self.active) else { return false };
+        let text = d.content.text();
+        let spans = matches(&text, find);
+        let Some(&(a, b)) = spans.iter().find(|s| s.0 >= from).or(spans.first()) else { return false };
+        place(&mut d.content, Cursor { position: position(&text, b), selection: Some(position(&text, a)) });
+        true
+    }
+
+    /// Una a una: si lo seleccionado es una aparición, la reemplaza. Devuelve dónde seguir.
+    pub fn replace_selected(&mut self, find: &str, with: &str) -> Option<usize> {
+        let (a, b) = self.selection_span()?;
+        let text = self.doc()?.content.text();
+        if !matches(&text, find).contains(&(a, b)) {
+            return None;
+        }
+        self.perform(Action::Edit(Edit::Paste(std::sync::Arc::new(with.to_string()))));
+        Some(a + with.len())
     }
 
     /// Cambia el texto de un archivo abierto (formato, cambio de nombre…), deshacible.
@@ -829,6 +886,27 @@ mod tests {
         let (mut p, dir) = editor_con("x = 1\n", "a.py");
         p.toggle_comment();
         assert_eq!(text(&p), "# x = 1\n");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn reemplazar_una_a_una() {
+        let (mut e, dir) = editor_con("Uno dos uno\ntres UNO", "r.txt");
+        assert_eq!(e.count_matches("uno"), 3);
+        at(&mut e, 0, 5, None);
+        assert!(e.select_match("uno", e.selection_span().unwrap().0));
+        assert_eq!(e.doc().unwrap().content.selection().as_deref(), Some("uno"), "la primera desde el cursor");
+        let next = e.replace_selected("uno", "1").unwrap();
+        assert!(e.select_match("uno", next));
+        assert_eq!(e.doc().unwrap().content.selection().as_deref(), Some("UNO"));
+        // Saltar: la siguiente da la vuelta al principio.
+        let (_, b) = e.selection_span().unwrap();
+        assert!(e.select_match("uno", b));
+        assert_eq!(e.selection_span(), Some((0, 3)));
+        assert_eq!(e.replace_from("uno", "x", 0, 1), 1, "todas las que quedan: solo una");
+        assert_eq!(e.doc().unwrap().content.text(), "x dos 1\ntres UNO");
+        assert_eq!(e.replace_all("uno", "y"), 1);
+        assert_eq!(e.doc().unwrap().content.text(), "x dos 1\ntres y");
         let _ = std::fs::remove_dir_all(dir);
     }
 

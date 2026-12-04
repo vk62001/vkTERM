@@ -292,6 +292,7 @@ impl App {
                     scm::stage(&top, &rels)
                 } else {
                     self.dialog = Some(Dialog {
+                    others: Vec::new(),
                         text: format!("{} aún tiene marcas de conflicto (<<<<<<<). ¿Marcarlo como resuelto igualmente?", marked.join(", ")),
                         confirm: "Marcar como resuelto".into(),
                         action: DialogAction::ScmResolve(top, rels.iter().map(|r| r.to_string()).collect()),
@@ -327,7 +328,7 @@ impl App {
                     n if n == files.len() => "Los archivos nuevos van a la Papelera.",
                     _ => "No se puede deshacer (los archivos nuevos van a la Papelera).",
                 };
-                self.dialog = Some(Dialog { text: format!("¿Descartar los cambios de {}{more}? {what}", names.join(", ")), confirm: "Descartar".into(), action: DialogAction::ScmDiscard(top, files) });
+                self.dialog = Some(Dialog { others: Vec::new(), text: format!("¿Descartar los cambios de {}{more}? {what}", names.join(", ")), confirm: "Descartar".into(), action: DialogAction::ScmDiscard(top, files) });
                 return focus;
             }
             _ => return focus,
@@ -392,7 +393,7 @@ impl App {
             if unstaged == 0 {
                 self.note("No hay cambios que confirmar");
             } else {
-                self.dialog = Some(Dialog { text: "No hay cambios preparados. ¿Preparar todos los cambios y hacer el commit?".into(), confirm: "Preparar todo y confirmar".into(), action: DialogAction::ScmCommitAll(p) });
+                self.dialog = Some(Dialog { others: Vec::new(), text: "No hay cambios preparados. ¿Preparar todos los cambios y hacer el commit?".into(), confirm: "Preparar todo y confirmar".into(), action: DialogAction::ScmCommitAll(p) });
             }
             return Task::none();
         }
@@ -462,7 +463,7 @@ impl App {
                         "cherry-pick" => "cherry-pick",
                         _ => "revert",
                     };
-                    self.dialog = Some(Dialog { text: format!("¿Abortar la {op} en curso? Se pierde lo resuelto hasta ahora."), confirm: "Abortar".into(), action: DialogAction::ScmAbort(top, verb.into()) });
+                    self.dialog = Some(Dialog { others: Vec::new(), text: format!("¿Abortar la {op} en curso? Se pierde lo resuelto hasta ahora."), confirm: "Abortar".into(), action: DialogAction::ScmAbort(top, verb.into()) });
                 }
                 None => self.note("No hay ninguna fusión en curso"),
             },

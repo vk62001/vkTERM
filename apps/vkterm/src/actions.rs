@@ -8,7 +8,7 @@ use iced::widget::{Space, button, column, container, mouse_area, text, text_inpu
 use iced::{Border, Color, Element, Length, Point, Task};
 #[allow(unused_imports)]
 use iced::Shadow;
-use vkterm_model::{Command, Ide};
+use vkterm_model::{Command, Ide, PaneId};
 
 use crate::config::FolderMemory;
 use crate::palette::{Item, Kind, Pick};
@@ -191,6 +191,52 @@ impl App {
         self.prompt("Reemplazar en los archivos: buscar (distingue mayúsculas)", sel.unwrap_or_default(), PromptAction::ReplaceFilesFind)
     }
 
+    /// ⌥⌘F, «Todas» o «Todas las que quedan»: reemplaza `left` apariciones desde la
+    /// selección.
+    pub(crate) fn replace_rest(&mut self, pane: PaneId, find: &str, with: &str, left: usize) -> Task<Message> {
+        if let Some(View::Editor(ed)) = self.views.get_mut(&pane) {
+            let from = ed.selection_span().map_or(0, |s| s.0);
+            let n = ed.replace_from(find, with, from, left);
+            self.note(match n {
+                0 => format!("«{find}» no aparece en el archivo"),
+                1 => "1 reemplazo (⌘Z lo deshace)".to_string(),
+                n => format!("{n} reemplazos (⌘Z los deshace)"),
+            });
+        }
+        self.refocus()
+    }
+
+    /// ⌥⌘F una a una: reemplaza o salta la seleccionada (`act`), selecciona la siguiente y
+    /// pregunta otra vez. `left`: cuántas quedan por ver.
+    pub(crate) fn replace_step(&mut self, pane: PaneId, find: String, with: String, mut left: usize, act: Option<bool>) -> Task<Message> {
+        let Some(View::Editor(ed)) = self.views.get_mut(&pane) else { return Task::none() };
+        let Some((a, b)) = ed.selection_span() else { return Task::none() };
+        let from = match act {
+            None => a,
+            Some(true) => ed.replace_selected(&find, &with).unwrap_or(b),
+            Some(false) => b,
+        };
+        if act.is_some() {
+            left = left.saturating_sub(1);
+        }
+        if left == 0 || !ed.select_match(&find, from) {
+            self.note("Reemplazo terminado (⌘Z deshace cada uno)");
+            return self.refocus();
+        }
+        let quedan = if left == 1 { "Es la última".to_string() } else { format!("Quedan {left}") };
+        self.dialog = Some(crate::Dialog {
+            text: format!("¿Reemplazar esta «{find}» por «{with}»? {quedan}."),
+            confirm: "Reemplazar".into(),
+            action: crate::DialogAction::ReplaceOne(pane, find.clone(), with.clone(), left),
+            others: vec![
+                ("Saltar".into(), 's', crate::DialogAction::ReplaceSkip(pane, find.clone(), with.clone(), left)),
+                ("Todas las que quedan".into(), 't', crate::DialogAction::ReplaceRest(pane, find, with, left)),
+            ],
+        });
+        // Con el foco en el editor se ve la selección.
+        self.refocus()
+    }
+
     /// Cuenta dónde aparece y pide confirmación: en el disco y en los archivos abiertos.
     fn ask_replace_in_files(&mut self, find: String, with: String) {
         let Some(root) = self.ide_folder() else { return };
@@ -215,7 +261,7 @@ impl App {
             files.len(),
             if files.len() == 1 { "archivo" } else { "archivos" },
         );
-        self.dialog = Some(crate::Dialog { text, confirm: "Reemplazar".into(), action: crate::DialogAction::ReplaceInFiles(find, with, files) });
+        self.dialog = Some(crate::Dialog { others: Vec::new(), text, confirm: "Reemplazar".into(), action: crate::DialogAction::ReplaceInFiles(find, with, files) });
     }
 
     /// El texto de un archivo: el del editor si está abierto (con lo no guardado), si no el del disco.
@@ -303,16 +349,24 @@ impl App {
                 return self.refocus();
             }
             PromptAction::ReplaceWith(find) => {
-                let n = match self.ide_editor_pane().and_then(|e| self.views.get_mut(&e)) {
-                    Some(View::Editor(ed)) => ed.replace_all(find, &p.value),
+                let Some(pane) = self.ide_editor_pane() else { return self.refocus() };
+                let n = match self.views.get(&pane) {
+                    Some(View::Editor(ed)) => ed.count_matches(find),
                     _ => 0,
                 };
-                self.note(match n {
-                    0 => format!("«{find}» no aparece en el archivo"),
-                    1 => "1 reemplazo (⌘Z lo deshace)".to_string(),
-                    n => format!("{n} reemplazos (⌘Z los deshace)"),
+                if n == 0 {
+                    self.note(format!("«{find}» no aparece en el archivo"));
+                    return self.refocus();
+                }
+                let (find, with) = (find.clone(), p.value.clone());
+                let veces = if n == 1 { "vez" } else { "veces" };
+                self.dialog = Some(crate::Dialog {
+                    text: format!("«{find}» aparece {n} {veces} en el archivo. ¿Reemplazarla por «{with}»?"),
+                    confirm: "Todas".into(),
+                    action: crate::DialogAction::ReplaceRest(pane, find.clone(), with.clone(), usize::MAX),
+                    others: vec![("Una a una".into(), 'u', crate::DialogAction::ReplaceStart(pane, find, with, n))],
                 });
-                return self.refocus();
+                return Task::none();
             }
             _ => {}
         }

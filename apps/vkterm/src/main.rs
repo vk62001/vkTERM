@@ -114,6 +114,8 @@ pub enum Message {
     PaletteClick(usize),
     PaletteClose,
     Dialog(bool),
+    /// Uno de los otros botones del diálogo.
+    DialogOther(usize),
     ContextMenu(PaneId, Point),
     /// Clic derecho en el editor.
     EditorMenu(PaneId),
@@ -164,12 +166,20 @@ enum DialogAction {
     ScmAbort(PathBuf, String),
     /// Buscar, reemplazo y los archivos donde aparece.
     ReplaceInFiles(String, String, Vec<PathBuf>),
+    /// ⌥⌘F: reemplazar todas en el archivo, o empezar una a una.
+    ReplaceRest(PaneId, String, String, usize),
+    ReplaceStart(PaneId, String, String, usize),
+    /// Una a una: reemplazar la seleccionada o saltarla (y cuántas quedan por ver).
+    ReplaceOne(PaneId, String, String, usize),
+    ReplaceSkip(PaneId, String, String, usize),
 }
 
 struct Dialog {
     text: String,
     confirm: String,
     action: DialogAction,
+    /// Más botones, con su tecla (una letra): «Una a una», «Saltar», «Todas»…
+    others: Vec<(String, char, DialogAction)>,
 }
 
 /// Barra de búsqueda (⌘F) de un terminal o del editor.
@@ -652,10 +662,12 @@ impl App {
     /// La misma ruta para las teclas reales y las del guion.
     pub fn route_key_event(&self, ev: KeyEvent) -> Routed {
         let press = ev.action != Action::Release;
-        if self.dialog.is_some() {
+        if let Some(d) = &self.dialog {
+            let letter = ev.printable_text().and_then(|t| t.chars().next()).or(ev.unshifted).map(|c| c.to_lowercase().next().unwrap_or(c));
             return Routed::Capture(match ev.code {
                 Code::Enter if press => vec![Message::Dialog(true)],
                 Code::Escape if press => vec![Message::Dialog(false)],
+                _ if press => d.others.iter().position(|o| Some(o.1) == letter).map(|i| vec![Message::DialogOther(i)]).unwrap_or_default(),
                 _ => vec![],
             });
         }
@@ -1015,6 +1027,15 @@ impl App {
                 }
                 self.refocus()
             }
+            Message::DialogOther(i) => {
+                let Some(mut d) = self.dialog.take() else { return Task::none() };
+                if i >= d.others.len() {
+                    return Task::none();
+                }
+                d.action = d.others.swap_remove(i).2;
+                self.dialog = Some(d);
+                self.update(Message::Dialog(true))
+            }
             Message::Dialog(yes) => {
                 let Some(d) = self.dialog.take() else { return Task::none() };
                 if !yes {
@@ -1041,6 +1062,10 @@ impl App {
                         self.replace_in_files(&find, &with, &files);
                         self.refocus()
                     }
+                    DialogAction::ReplaceRest(p, find, with, left) => self.replace_rest(p, &find, &with, left),
+                    DialogAction::ReplaceStart(p, find, with, left) => self.replace_step(p, find, with, left, None),
+                    DialogAction::ReplaceOne(p, find, with, left) => self.replace_step(p, find, with, left, Some(true)),
+                    DialogAction::ReplaceSkip(p, find, with, left) => self.replace_step(p, find, with, left, Some(false)),
                     DialogAction::CloseWindow(w) => {
                         let fx = self.model.get_mut().close_window(w);
                         self.apply(fx)
@@ -1110,7 +1135,7 @@ impl App {
                 let panes: Vec<PaneId> = m.tabs_of(w).iter().flat_map(|&i| m.tabs[i].all_panes()).collect();
                 drop(m);
                 let text = if self.panes_busy(&panes) { "Hay programas en marcha o archivos sin guardar en esta ventana. ¿Cerrarla igualmente?" } else { "¿Cerrar esta ventana y sus pestañas?" };
-                self.dialog = Some(Dialog { text: text.into(), confirm: "Cerrar la ventana".into(), action: DialogAction::CloseWindow(w) });
+                self.dialog = Some(Dialog { others: Vec::new(), text: text.into(), confirm: "Cerrar la ventana".into(), action: DialogAction::CloseWindow(w) });
                 let fx = self.model.get_mut().set_window(w);
                 self.apply(fx)
             }
@@ -1397,6 +1422,7 @@ impl App {
         match cmd {
             Command::CloseFolder if self.folder_needs_confirmation() => {
                 self.dialog = Some(Dialog {
+                    others: Vec::new(),
                     text: "Hay archivos sin guardar o programas en marcha en este IDE. ¿Cerrar la carpeta igualmente?".into(),
                     confirm: "Cerrar la carpeta".into(),
                     action: DialogAction::CloseFolder,
@@ -1458,7 +1484,7 @@ impl App {
     fn request_close_tab(&mut self) -> Task<Message> {
         let panes = self.model.borrow().tab().map(|t| t.all_panes()).unwrap_or_default();
         if self.panes_busy(&panes) {
-            self.dialog = Some(Dialog { text: "Esta pestaña tiene programas en marcha o archivos sin guardar. ¿Cerrarla igualmente?".into(), confirm: "Cerrar la pestaña".into(), action: DialogAction::CloseTab });
+            self.dialog = Some(Dialog { others: Vec::new(), text: "Esta pestaña tiene programas en marcha o archivos sin guardar. ¿Cerrarla igualmente?".into(), confirm: "Cerrar la pestaña".into(), action: DialogAction::CloseTab });
             return Task::none();
         }
         let fx = self.model.get_mut().run(Command::CloseTab);
@@ -1473,7 +1499,7 @@ impl App {
         } else {
             "¿Salir de vkTERM? Tus pestañas se reabrirán la próxima vez."
         };
-        self.dialog = Some(Dialog { text: text.into(), confirm: "Salir".into(), action: DialogAction::Quit });
+        self.dialog = Some(Dialog { others: Vec::new(), text: text.into(), confirm: "Salir".into(), action: DialogAction::Quit });
         Task::none()
     }
 
@@ -1491,7 +1517,7 @@ impl App {
         if let Some(View::Editor(ed)) = self.views.get_mut(&pane) {
             match ed.docs.get(i) {
                 Some(d) if d.dirty => {
-                    self.dialog = Some(Dialog { text: format!("{} tiene cambios sin guardar. ¿Cerrarlo y perderlos?", d.name()), confirm: "Cerrar sin guardar".into(), action: DialogAction::CloseDoc(pane, i) });
+                    self.dialog = Some(Dialog { others: Vec::new(), text: format!("{} tiene cambios sin guardar. ¿Cerrarlo y perderlos?", d.name()), confirm: "Cerrar sin guardar".into(), action: DialogAction::CloseDoc(pane, i) });
                 }
                 Some(_) => ed.close(i),
                 None => {}
@@ -2901,25 +2927,33 @@ impl App {
 
     fn view_dialog<'a>(&'a self, d: &'a Dialog) -> Element<'a, Message> {
         let ui = self.theme.ui;
-        let buttons = row![
-            button(text("Cancelar").size(13)).on_press(Message::Dialog(false)).padding([5, 14]),
+        let mut buttons = row![button(text("Cancelar").size(13)).on_press(Message::Dialog(false)).padding([5, 14])].spacing(10);
+        for (i, (label, key, _)) in d.others.iter().enumerate() {
+            buttons = buttons.push(button(text(format!("{label} ({})", key.to_uppercase())).size(13)).on_press(Message::DialogOther(i)).padding([5, 14]));
+        }
+        let buttons = buttons.push(
             button(text(d.confirm.clone()).size(13)).on_press(Message::Dialog(true)).padding([5, 14]).style(move |_, _| button::Style {
                 background: Some(ui.error.into()),
                 text_color: Color::WHITE,
                 border: Border { radius: 3.0.into(), ..Border::default() },
                 ..Default::default()
             }),
-        ]
-        .spacing(10);
-        let panel = container(column![text(d.text.clone()).size(14).color(ui.fg), text("Enter confirmar · Esc cancelar").size(11).color(ui.description), buttons].spacing(14))
+        );
+        let hint = if d.others.is_empty() { "Enter confirmar · Esc cancelar" } else { "Enter el botón de color · la letra entre paréntesis · Esc cancelar" };
+        // Una a una: abajo y sin oscurecer, para ver la coincidencia en el editor.
+        let low = matches!(d.action, DialogAction::ReplaceOne(..));
+        let panel = container(column![text(d.text.clone()).size(14).color(ui.fg), text(hint).size(11).color(ui.description), buttons].spacing(14))
             .padding(18)
-            .width(Length::Fixed(460.0))
+            .width(Length::Fixed(if d.others.is_empty() { 460.0 } else { 600.0 }))
             .style(move |_| container::Style {
                 background: Some(ui.quick_bg.into()),
                 border: Border { color: ui.border, width: 1.0, radius: 6.0.into() },
                 shadow: iced::Shadow { color: Color::from_rgba(0.0, 0.0, 0.0, 0.5), offset: iced::Vector::new(0.0, 6.0), blur_radius: 20.0 },
                 ..Default::default()
             });
+        if low {
+            return container(panel).width(Length::Fill).height(Length::Fill).align_x(iced::alignment::Horizontal::Center).align_y(iced::alignment::Vertical::Bottom).padding(40).into();
+        }
         container(panel).center(Length::Fill).style(|_| container::Style { background: Some(Color::from_rgba(0.0, 0.0, 0.0, 0.35).into()), ..Default::default() }).into()
     }
 }
