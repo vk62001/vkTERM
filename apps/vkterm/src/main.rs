@@ -115,6 +115,8 @@ pub enum Message {
     ContextMenu(PaneId, Point),
     /// Clic derecho en el editor.
     EditorMenu(PaneId),
+    /// Algo en la otra mitad del editor dividido.
+    EditorSplitAction(PaneId, text_editor::Action),
     MenuMove(i32),
     Autosave,
     Start(PaneId),
@@ -806,6 +808,12 @@ impl App {
     fn update(&mut self, msg: Message) -> Task<Message> {
         let task = self.update_inner(msg);
         self.lsp_sync();
+        // La otra mitad de un editor dividido sigue a su archivo.
+        for v in self.views.values_mut() {
+            if let View::Editor(ed) = v {
+                ed.sync_split();
+            }
+        }
         task
     }
 
@@ -1011,6 +1019,26 @@ impl App {
                     }
                 }
             }
+            Message::EditorSplitAction(p, a) => {
+                let focus = if self.focused_pane() != Some(p) { self.model.get_mut().focus_pane(p) } else { Vec::new() };
+                let mut task = Task::none();
+                if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
+                    match a {
+                        text_editor::Action::Scroll { .. } => {
+                            if let Some(s) = ed.split.as_mut() {
+                                s.content.perform(a);
+                            }
+                        }
+                        a => {
+                            ed.focus_split();
+                            ed.perform(a);
+                            task = iced::widget::operation::focus(ed.id.clone());
+                        }
+                    }
+                }
+                self.hover = None;
+                Task::batch([self.apply(focus), task])
+            }
             Message::Autosave => {
                 self.autosave();
                 Task::none()
@@ -1183,6 +1211,10 @@ impl App {
                     None => Task::none(),
                 }
             }
+            script::Step::SplitClick(x, y) => match self.ide_editor_pane() {
+                Some(p) => self.update(Message::EditorSplitAction(p, text_editor::Action::Click(Point::new(x, y)))),
+                None => Task::none(),
+            },
             script::Step::EditorMenu(x, y) => {
                 self.cursor_pos.set(Point::new(x, y));
                 match self.ide_editor_pane() {
@@ -1843,6 +1875,9 @@ impl App {
             | Command::EditorCopyLineDown
             | Command::EditorDocStart
             | Command::EditorDocEnd
+            | Command::EditorSplitRight
+            | Command::EditorSplitDown
+            | Command::EditorUnsplit
             | Command::EditorAddNextOccurrence
             | Command::EditorSelectAllOccurrences
             | Command::EditorSingleCursor => {
@@ -1866,6 +1901,9 @@ impl App {
                     Command::EditorCopyLineDown => ed.duplicate_lines(true),
                     Command::EditorDocStart => ed.perform(text_editor::Action::Move(text_editor::Motion::DocumentStart)),
                     Command::EditorAddNextOccurrence => ed.add_next_occurrence(),
+                    Command::EditorSplitRight => ed.split(false),
+                    Command::EditorSplitDown => ed.split(true),
+                    Command::EditorUnsplit => ed.split = None,
                     Command::EditorSelectAllOccurrences => ed.select_all_occurrences(),
                     Command::EditorSingleCursor => {
                         ed.single_cursor();
@@ -2546,6 +2584,62 @@ impl App {
         .into()
     }
 
+    /// Una mitad del editor: la activa (la que recibe el teclado) o la otra de la división.
+    fn view_editor_half<'a>(&'a self, p: PaneId, ed: &'a Editor, content: &'a text_editor::Content, d: &'a editor::Doc, active: bool) -> Element<'a, Message> {
+        const TOP: f32 = 6.0;
+        const LEFT: f32 = 8.0;
+        let ui = self.theme.ui;
+        let syn = &self.theme.syntax;
+        let line_no = syntax::color(syn, "line-number").unwrap_or(ui.description);
+        let current_no = syntax::color(syn, "current-line-number").unwrap_or(ui.editor_fg);
+        let settings = syntax::Settings { token: d.syntax(), theme: self.theme.id.clone(), font: self.font };
+        let id = if active { ed.id.clone() } else { ed.split.as_ref().map_or_else(iced::widget::Id::unique, |s| s.id.clone()) };
+        let editor = text_editor(content)
+            .id(id)
+            .on_action(move |a| if active { Message::EditorAction(p, a) } else { Message::EditorSplitAction(p, a) })
+            .highlight_with::<syntax::Highlighter>(settings, |h, _| h.to_format())
+            .font(self.font)
+            .size(self.font_size)
+            .height(Length::Fill)
+            .padding(Padding { top: TOP, right: 8.0, bottom: 6.0, left: LEFT })
+            .style(move |_, _| text_editor::Style { background: ui.editor_bg.into(), border: Border::default(), placeholder: ui.description, value: ui.editor_fg, selection: ui.selection_bg });
+        // Problemas del servidor de lenguaje: marca en el margen y subrayado.
+        let diags = self.lsp.diagnostics(&d.path);
+        let mut marks: Vec<(usize, Color)> = Vec::new();
+        let mut spans = Vec::new();
+        let byte = |l: usize, c16: usize| content.line(l).map(|t| lsp::byte_col(&t.text, c16)).unwrap_or(0);
+        for g in diags.iter().filter(|g| g.severity <= lsp::Severity::Warning) {
+            let color = self.severity_color(g.severity);
+            if !marks.iter().any(|(l, _)| *l == g.start.0) {
+                marks.push((g.start.0, color));
+            }
+            spans.push(((g.start.0, byte(g.start.0, g.start.1)), (g.end.0, byte(g.end.0, g.end.1)), color));
+        }
+        // Los errores, por encima de los avisos.
+        spans.sort_by_key(|s| s.2 == self.severity_color(lsp::Severity::Error));
+        let numbers = gutter::Gutter::new(content, self.font, self.font_size, self.cell().0, TOP, line_no, current_no, ui.editor_bg).marks(marks);
+        let guide = Color { a: 0.18, ..line_no };
+        let mut squiggles = gutter::Squiggles::new(content, spans, LEFT, TOP);
+        if active {
+            squiggles = squiggles.origin(&ed.origin);
+        }
+        let mut layers = stack![editor, gutter::Guides::new(content, LEFT, TOP, self.cell().0, guide), squiggles];
+        if active && !d.extra.is_empty() {
+            let sel = Color { a: 0.55, ..ui.selection_bg };
+            layers = layers.push(gutter::Carets::new(content, &d.extra, LEFT, TOP, ui.editor_fg, sel));
+        }
+        if let Some((_, h)) = self.hover.as_ref().filter(|(hp, _)| active && *hp == p) {
+            let shown: String = h.lines().take(14).collect::<Vec<_>>().join("\n");
+            let card = container(text(shown).size(self.font_size - 1.0).font(self.font).color(ui.quick_fg))
+                .padding([6, 10])
+                .max_width(720)
+                .style(move |_| container::Style { background: Some(ui.quick_bg.into()), border: Border { color: ui.border, width: 1.0, radius: 4.0.into() }, ..Default::default() });
+            layers = layers.push(container(card).align_bottom(Length::Fill).align_right(Length::Fill).padding(12));
+        }
+        let layers: Element<'a, Message> = if active { mouse_area(layers).on_right_press(Message::EditorMenu(p)).into() } else { layers.into() };
+        row![numbers, layers].into()
+    }
+
     fn view_editor<'a>(&'a self, p: PaneId, ed: &'a Editor) -> Element<'a, Message> {
         let ui = self.theme.ui;
         let mut tabs = row![].spacing(1);
@@ -2568,51 +2662,21 @@ impl App {
             .style(move |_| container::Style { background: Some(ui.tabs_bg.into()), ..Default::default() });
         let body: Element<'a, Message> = match ed.doc() {
             Some(d) => {
-                const TOP: f32 = 6.0;
-                const LEFT: f32 = 8.0;
-                let syn = &self.theme.syntax;
-                let line_no = syntax::color(syn, "line-number").unwrap_or(ui.description);
-                let current_no = syntax::color(syn, "current-line-number").unwrap_or(ui.editor_fg);
-                let settings = syntax::Settings { token: d.syntax(), theme: self.theme.id.clone(), font: self.font };
-                let editor = text_editor(&d.content)
-                    .id(ed.id.clone())
-                    .on_action(move |a| Message::EditorAction(p, a))
-                    .highlight_with::<syntax::Highlighter>(settings, |h, _| h.to_format())
-                    .font(self.font)
-                    .size(self.font_size)
-                    .height(Length::Fill)
-                    .padding(Padding { top: TOP, right: 8.0, bottom: 6.0, left: LEFT })
-                    .style(move |_, _| text_editor::Style { background: ui.editor_bg.into(), border: Border::default(), placeholder: ui.description, value: ui.editor_fg, selection: ui.selection_bg });
-                // Problemas del servidor de lenguaje: marca en el margen y subrayado.
-                let diags = self.lsp.diagnostics(&d.path);
-                let mut marks: Vec<(usize, Color)> = Vec::new();
-                let mut spans = Vec::new();
-                let byte = |l: usize, c16: usize| d.content.line(l).map(|t| lsp::byte_col(&t.text, c16)).unwrap_or(0);
-                for g in diags.iter().filter(|g| g.severity <= lsp::Severity::Warning) {
-                    let color = self.severity_color(g.severity);
-                    if !marks.iter().any(|(l, _)| *l == g.start.0) {
-                        marks.push((g.start.0, color));
+                let active = self.view_editor_half(p, ed, &d.content, d, true);
+                let other = ed.split.as_ref().and_then(|s| ed.docs.iter().find(|x| x.path == s.path).map(|od| (s, od)));
+                match other {
+                    Some((s, od)) => {
+                        let passive = self.view_editor_half(p, ed, &s.content, od, false);
+                        let line = container(Space::new()).style(move |_| container::Style { background: Some(ui.border.into()), ..Default::default() });
+                        let (first, second) = if s.active_first { (active, passive) } else { (passive, active) };
+                        if s.vertical {
+                            column![first, line.width(Length::Fill).height(1), second].into()
+                        } else {
+                            row![first, line.height(Length::Fill).width(1), second].into()
+                        }
                     }
-                    spans.push(((g.start.0, byte(g.start.0, g.start.1)), (g.end.0, byte(g.end.0, g.end.1)), color));
+                    None => active,
                 }
-                // Los errores, por encima de los avisos.
-                spans.sort_by_key(|s| s.2 == self.severity_color(lsp::Severity::Error));
-                let numbers = gutter::Gutter::new(&d.content, self.font, self.font_size, self.cell().0, TOP, line_no, current_no, ui.editor_bg).marks(marks);
-                let guide = Color { a: 0.18, ..line_no };
-                let mut layers = stack![editor, gutter::Guides::new(&d.content, LEFT, TOP, self.cell().0, guide), gutter::Squiggles::new(&d.content, spans, LEFT, TOP).origin(&ed.origin)];
-                if !d.extra.is_empty() {
-                    let sel = Color { a: 0.55, ..ui.selection_bg };
-                    layers = layers.push(gutter::Carets::new(&d.content, &d.extra, LEFT, TOP, ui.editor_fg, sel));
-                }
-                if let Some((_, h)) = self.hover.as_ref().filter(|(hp, _)| *hp == p) {
-                    let shown: String = h.lines().take(14).collect::<Vec<_>>().join("\n");
-                    let card = container(text(shown).size(self.font_size - 1.0).font(self.font).color(ui.quick_fg))
-                        .padding([6, 10])
-                        .max_width(720)
-                        .style(move |_| container::Style { background: Some(ui.quick_bg.into()), border: Border { color: ui.border, width: 1.0, radius: 4.0.into() }, ..Default::default() });
-                    layers = layers.push(container(card).align_bottom(Length::Fill).align_right(Length::Fill).padding(12));
-                }
-                row![numbers, mouse_area(layers).on_right_press(Message::EditorMenu(p))].into()
             }
             None => container(
                 column![
@@ -2854,6 +2918,9 @@ fn all_commands() -> Vec<Command> {
         Command::GoToSymbol,
         Command::EditorGotoLine,
         Command::EditorReplace,
+        Command::EditorSplitRight,
+        Command::EditorSplitDown,
+        Command::EditorUnsplit,
         Command::ReplaceInFiles,
         Command::FindNext,
         Command::FindPrev,

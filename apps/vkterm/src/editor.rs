@@ -211,7 +211,29 @@ impl Doc {
     }
 }
 
+/// «Editor: dividir»: la otra mitad, que muestra un archivo abierto con su propio cursor y
+/// desplazamiento. Solo se escribe en la mitad activa (la del `Doc`); al hacer clic en esta,
+/// se intercambian ([`Editor::focus_split`]). Si el archivo cambia, se rehace ([`Editor::sync_split`]).
+pub struct Split {
+    pub path: PathBuf,
+    pub content: Content,
+    pub rev: u64,
+    /// Una encima de otra (si no, lado a lado).
+    pub vertical: bool,
+    /// La mitad activa es la primera (izquierda o arriba).
+    pub active_first: bool,
+    pub id: iced::widget::Id,
+}
+
+/// Un `Content` nuevo con el mismo texto y cursor.
+fn copy_of(content: &Content) -> Content {
+    let mut c = Content::with_text(&content.text());
+    place(&mut c, content.cursor());
+    c
+}
+
 pub struct Editor {
+    pub split: Option<Split>,
     pub docs: Vec<Doc>,
     pub active: usize,
     pub id: iced::widget::Id,
@@ -222,7 +244,7 @@ pub struct Editor {
 
 impl Editor {
     pub fn new() -> Editor {
-        Editor { docs: Vec::new(), active: 0, id: iced::widget::Id::unique(), origin: Default::default() }
+        Editor { split: None, docs: Vec::new(), active: 0, id: iced::widget::Id::unique(), origin: Default::default() }
     }
 
     pub fn doc(&self) -> Option<&Doc> {
@@ -616,6 +638,59 @@ impl Editor {
         d.content.line(l).map(|t| format!("{}\n", t.text))
     }
 
+    /// Divide el editor (o cambia la orientación si ya lo está).
+    pub fn split(&mut self, vertical: bool) {
+        if let Some(s) = self.split.as_mut() {
+            s.vertical = vertical;
+            return;
+        }
+        let Some(d) = self.doc() else { return };
+        self.split = Some(Split { path: d.path.clone(), content: copy_of(&d.content), rev: d.rev, vertical, active_first: true, id: iced::widget::Id::unique() });
+    }
+
+    /// La otra mitad pasa a ser la activa (clic en ella).
+    pub fn focus_split(&mut self) {
+        let a = self.active;
+        let Some(s) = self.split.as_mut() else { return };
+        let Some(b) = self.docs.iter().position(|d| d.path == s.path) else {
+            self.split = None;
+            return;
+        };
+        let passive = std::mem::replace(&mut s.content, Content::new());
+        let shown = if a == b {
+            std::mem::replace(&mut self.docs[a].content, passive)
+        } else {
+            let hidden = copy_of(&self.docs[a].content);
+            self.docs[b].content = passive;
+            std::mem::replace(&mut self.docs[a].content, hidden)
+        };
+        s.content = shown;
+        s.path = self.docs[a].path.clone();
+        s.rev = self.docs[a].rev;
+        s.active_first = !s.active_first;
+        for i in [a, b] {
+            self.docs[i].extra.clear();
+            // Lo escrito en cada mitad se deshace por separado.
+            self.docs[i].last_edit = None;
+        }
+        self.active = b;
+    }
+
+    /// Rehace la otra mitad si su archivo cambió; la quita si se cerró.
+    pub fn sync_split(&mut self) {
+        let Some(s) = self.split.as_mut() else { return };
+        match self.docs.iter().find(|d| d.path == s.path) {
+            None => self.split = None,
+            Some(d) if d.rev != s.rev => {
+                let cursor = s.content.cursor();
+                s.content = Content::with_text(&d.content.text());
+                place(&mut s.content, cursor);
+                s.rev = d.rev;
+            }
+            Some(_) => {}
+        }
+    }
+
     /// Lo seleccionado, con varios cursores una selección por línea (como VS Code).
     pub fn selected_text(&self) -> Option<String> {
         let d = self.doc()?;
@@ -805,6 +880,40 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir3);
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(dir2);
+    }
+
+    #[test]
+    fn dividir() {
+        let (mut e, dir) = editor_con("uno\ndos\n", "s.rs");
+        e.split(false);
+        at(&mut e, 1, 3, None);
+        e.perform(Action::Edit(Edit::Insert('!')));
+        e.sync_split();
+        assert_eq!(e.split.as_ref().unwrap().content.text(), "uno\ndos!\n", "la otra mitad ve el cambio");
+        assert_eq!(e.split.as_ref().unwrap().content.cursor().position.line, 0, "con su propio cursor");
+        e.focus_split();
+        assert_eq!(e.doc().unwrap().content.cursor().position.line, 0, "la activa es ahora la otra");
+        e.perform(Action::Edit(Edit::Insert('>')));
+        e.sync_split();
+        assert_eq!(text(&e), ">uno\ndos!\n");
+        assert_eq!(e.split.as_ref().unwrap().content.text(), ">uno\ndos!\n");
+        assert_eq!(e.split.as_ref().unwrap().content.cursor().position, Position { line: 1, column: 4 });
+        e.undo();
+        e.sync_split();
+        assert_eq!(e.split.as_ref().unwrap().content.text(), "uno\ndos!\n");
+        // Otro archivo en la mitad activa; la otra sigue con el suyo.
+        let p2 = dir.join("t.rs");
+        std::fs::write(&p2, "tres\n").unwrap();
+        e.open(&p2).unwrap();
+        e.focus_split();
+        assert!(e.doc().unwrap().path.ends_with("s.rs"));
+        assert_eq!(text(&e), "uno\ndos!\n");
+        assert!(e.split.as_ref().unwrap().path.ends_with("t.rs"));
+        assert_eq!(e.split.as_ref().unwrap().content.text(), "tres\n");
+        e.close(1);
+        e.sync_split();
+        assert!(e.split.is_none(), "cerrado su archivo, se quita");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

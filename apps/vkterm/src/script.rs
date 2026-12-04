@@ -16,6 +16,7 @@
 //! menu-quit           elige «Salir» en el menú de la app (como ⌘Q)
 //! link FILA COL       ⌘clic en esa celda del panel con el foco
 //! erclick X Y         clic derecho en el editor, en ese punto de la ventana
+//! sclick X Y          clic en la otra mitad del editor dividido (punto dentro de su texto)
 //! ```
 
 use std::path::PathBuf;
@@ -38,6 +39,7 @@ pub enum Step {
     MenuPick(usize),
     /// Clic derecho en el editor en ese punto de la ventana.
     EditorMenu(f32, f32),
+    SplitClick(f32, f32),
     /// ⌘clic en una celda (fila, columna) del terminal con el foco.
     Link(u16, u16),
     Quit,
@@ -81,6 +83,8 @@ pub fn command(name: &str) -> Option<Command> {
         "select-all" => Command::SelectAll,
         "autosave" => Command::ToggleAutosave,
         "replace-files" => Command::ReplaceInFiles,
+        "editor-split" => Command::EditorSplitRight,
+        "editor-split-down" => Command::EditorSplitDown,
         "font-bigger" => Command::FontBigger,
         "font-smaller" => Command::FontSmaller,
         "scroll-up" => Command::ScrollPageUp,
@@ -176,6 +180,13 @@ pub fn parse(text: &str) -> Result<Vec<Step>, String> {
             "shot" => Step::Shot(arg.to_string()),
             "rclick" => Step::ExplorerMenu(PathBuf::from(arg)),
             "menu" => Step::MenuPick(arg.parse().map_err(|_| err())?),
+            "sclick" => {
+                let mut it = arg.split_whitespace().map(str::parse::<f32>);
+                match (it.next(), it.next()) {
+                    (Some(Ok(x)), Some(Ok(y))) => Step::SplitClick(x, y),
+                    _ => return Err(err()),
+                }
+            }
             "erclick" => {
                 let mut it = arg.split_whitespace().map(str::parse::<f32>);
                 match (it.next(), it.next()) {

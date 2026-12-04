@@ -123,6 +123,10 @@ pub enum Command {
     EditorNextTab,
     /// ⌥⌘F: reemplazar en el archivo.
     EditorReplace,
+    /// «Editor: dividir»: el archivo en dos mitades, lado a lado o una encima de otra.
+    EditorSplitRight,
+    EditorSplitDown,
+    EditorUnsplit,
     /// Reemplazar en todos los archivos de la carpeta (pregunta antes).
     ReplaceInFiles,
     /// ⌘G / ⌘⇧G: siguiente o anterior coincidencia de la búsqueda (la abre con la última).
@@ -244,6 +248,9 @@ impl Command {
             EditorNextTab => "Editor: pestaña siguiente".into(),
             EditorReplace => "Editor: reemplazar en el archivo…".into(),
             FindNext => "Buscar: siguiente coincidencia".into(),
+            EditorSplitRight => "Editor: dividir a la derecha".into(),
+            EditorSplitDown => "Editor: dividir hacia abajo".into(),
+            EditorUnsplit => "Editor: quitar la división".into(),
             ReplaceInFiles => "Buscar: reemplazar en los archivos…".into(),
             FindPrev => "Buscar: coincidencia anterior".into(),
             EditorAddNextOccurrence => "Editor: añadir la siguiente aparición (multicursor)".into(),
