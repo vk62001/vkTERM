@@ -95,6 +95,8 @@ impl Keymap {
         let mut add = |first: Chord, command: Command, when: When| b.push(Binding { first, second: None, command, when });
         add(ch(m, 't'), Command::NewTab, When::Always);
         add(ch(m | Mods::SHIFT, 'n'), Command::NewWindow, When::Always);
+        // En un terminal, ⌘N también abre una ventana (como Terminal y Ghostty); en el IDE es un archivo nuevo.
+        add(ch(m, 'n'), Command::NewWindow, When::Terminal);
         add(ch(m, 'w'), Command::Close, When::Always);
         add(ch(m | Mods::SHIFT, 'w'), Command::CloseTab, When::Always);
         add(ch(m, 'd'), Command::SplitRight, When::Terminal);

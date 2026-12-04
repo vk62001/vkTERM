@@ -25,6 +25,7 @@ nueva en la app que esté abierta.
 | Atajo | Qué hace |
 |---|---|
 | ⌘T · ⌘W · ⌘⇧W | Pestaña nueva · cerrar lo que tiene el foco · cerrar la pestaña |
+| ⌘⇧N (⌘N en un terminal) | Ventana nueva |
 | ⌘1–⌘9 · ⌃Tab | Ir a la pestaña · siguiente (en el IDE, ⌘1–⌘5 son las zonas) |
 | ⌘D · ⌘⇧D | Dividir a la derecha · hacia abajo |
 | ⌘⌥ + flechas · ⌘[ ⌘] | Foco al panel vecino · anterior / siguiente |

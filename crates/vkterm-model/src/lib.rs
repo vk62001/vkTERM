@@ -1193,6 +1193,8 @@ mod tests {
     fn varias_ventanas() {
         let (mut m, fx) = model();
         let a = spawned(&fx)[0];
+        // ⌘N en un terminal abre una ventana, como ⌘⇧N.
+        assert_eq!(m.key(&cmd('n')), KeyResult::Run(Command::NewWindow));
         m.run(Command::NewTab);
         let fx = m.run(Command::NewWindow);
         assert_eq!(fx.first(), Some(&Effect::OpenWindow(1)));
