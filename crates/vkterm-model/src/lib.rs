@@ -131,6 +131,9 @@ pub enum Command {
     GitCompareBranch,
     GitAbortMerge,
     GitRefresh,
+    GitFileHistory,
+    GitBlame,
+    GitInit,
     /// ⌘⇧E: la barra lateral vuelve al explorador (⌃⇧G la pone en control de código fuente).
     ShowExplorer,
     /// F12: ir a la definición (servidor de lenguaje).
@@ -233,6 +236,9 @@ impl Command {
             GitCompareBranch => "Git: comparar con otra rama…".into(),
             GitAbortMerge => "Git: abortar la fusión".into(),
             GitRefresh => "Git: actualizar".into(),
+            GitFileHistory => "Git: historial del archivo".into(),
+            GitBlame => "Git: blame del archivo".into(),
+            GitInit => "Git: iniciar repositorio".into(),
             ShowExplorer => "Ver: explorador".into(),
             GoToDefinition => "Lenguaje: ir a la definición".into(),
             ShowHover => "Lenguaje: información del símbolo".into(),

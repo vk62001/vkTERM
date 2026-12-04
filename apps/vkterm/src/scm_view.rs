@@ -467,6 +467,33 @@ impl App {
                 None => self.note("No hay ninguna fusión en curso"),
             },
             Command::GitRefresh => self.scm_refresh_all(),
+            Command::GitInit => {
+                if st.is_repo {
+                    self.note("Esta carpeta ya es un repositorio de git");
+                } else {
+                    match scm::run(&root, &["init", "-q"]) {
+                        Ok(()) => self.note("Repositorio de git creado"),
+                        Err(e) => self.note(e),
+                    }
+                    self.scm_refresh_all();
+                }
+            }
+            Command::GitFileHistory | Command::GitBlame => {
+                let path = self.ide_editor_pane().and_then(|p| match self.views.get(&p) {
+                    Some(View::Editor(ed)) => ed.doc().map(|d| d.path.clone()),
+                    _ => None,
+                });
+                let Some(path) = path else {
+                    self.note("Abre antes el archivo en el editor");
+                    return Task::none();
+                };
+                let blame = cmd == Command::GitBlame;
+                let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                match scm::file_report(&top, &path, blame).and_then(|t| scm::temp_named(&format!("{}__{name}.txt", if blame { "blame" } else { "historial" }), &t).map_err(|e| e.to_string())) {
+                    Ok(f) => return self.open_file(&f),
+                    Err(e) => self.note(e),
+                }
+            }
             Command::GitCompareBranch => {
                 let current = st.branch.clone();
                 let items: Vec<crate::palette::Item> = scm::branches(&top)

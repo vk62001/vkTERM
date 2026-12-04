@@ -1251,6 +1251,9 @@ impl App {
             | Command::GitCompareBranch
             | Command::GitAbortMerge
             | Command::GitRefresh
+            | Command::GitFileHistory
+            | Command::GitBlame
+            | Command::GitInit
             | Command::ShowExplorer => self.git_command(cmd),
             Command::SearchFiles => {
                 if self.ide_folder().is_none() {
@@ -2668,6 +2671,9 @@ fn all_commands() -> Vec<Command> {
         Command::GitCompareBranch,
         Command::GitAbortMerge,
         Command::GitRefresh,
+        Command::GitFileHistory,
+        Command::GitBlame,
+        Command::GitInit,
         Command::ShowExplorer,
         Command::GoToDefinition,
         Command::ShowHover,

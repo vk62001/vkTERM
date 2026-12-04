@@ -308,6 +308,30 @@ pub fn diff_text(root: &Path, c: &Change, compare: Option<&Compare>) -> String {
     output.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default()
 }
 
+/// Historial de un archivo (siguiendo los renombrados) o su blame, como texto.
+pub fn file_report(root: &Path, path: &Path, blame: bool) -> Result<String, String> {
+    let o = if blame {
+        git(root).args(["blame", "--date=short", "--"]).arg(path).output()
+    } else {
+        git(root).args(["log", "--follow", "--date=short", "--format=%h  %ad  %<(16,trunc)%an  %s", "--stat", "--"]).arg(path).output()
+    }
+    .map_err(|e| format!("git: {e}"))?;
+    if !o.status.success() {
+        return Err(format!("git: {}", error_of(&o)));
+    }
+    let text = String::from_utf8_lossy(&o.stdout).into_owned();
+    if text.trim().is_empty() { Err("Ese archivo no tiene historial en git".into()) } else { Ok(text) }
+}
+
+/// Guarda un texto con este nombre en la carpeta temporal de vkTERM 2.
+pub fn temp_named(name: &str, text: &str) -> std::io::Result<PathBuf> {
+    let dir = std::env::temp_dir().join(format!("vkterm2-git-{}", std::process::id()));
+    std::fs::create_dir_all(&dir)?;
+    let p = dir.join(name);
+    std::fs::write(&p, text)?;
+    Ok(p)
+}
+
 /// Guarda el texto en un archivo temporal para abrirlo en el editor.
 pub fn temp_file(c: &Change, text: &str) -> std::io::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("vkterm2-git-{}", std::process::id()));
