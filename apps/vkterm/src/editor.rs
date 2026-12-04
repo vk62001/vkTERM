@@ -215,11 +215,14 @@ pub struct Editor {
     pub docs: Vec<Doc>,
     pub active: usize,
     pub id: iced::widget::Id,
+    /// Dónde empieza el texto en la ventana (lo apunta el dibujo): el clic derecho coloca
+    /// el cursor con ello.
+    pub origin: std::rc::Rc<std::cell::Cell<iced::Point>>,
 }
 
 impl Editor {
     pub fn new() -> Editor {
-        Editor { docs: Vec::new(), active: 0, id: iced::widget::Id::unique() }
+        Editor { docs: Vec::new(), active: 0, id: iced::widget::Id::unique(), origin: Default::default() }
     }
 
     pub fn doc(&self) -> Option<&Doc> {
@@ -613,9 +616,51 @@ impl Editor {
         d.content.line(l).map(|t| format!("{}\n", t.text))
     }
 
+    /// Lo seleccionado, con varios cursores una selección por línea (como VS Code).
+    pub fn selected_text(&self) -> Option<String> {
+        let d = self.doc()?;
+        let text = d.content.text();
+        let mut spans: Vec<(usize, usize)> = std::iter::once(d.content.cursor()).chain(d.extra.iter().copied()).map(|c| span(&text, &c)).filter(|(s, e)| s < e).collect();
+        spans.sort();
+        spans.dedup();
+        (!spans.is_empty()).then(|| spans.iter().map(|&(s, e)| &text[s..e]).collect::<Vec<_>>().join("\n"))
+    }
+
+    /// ⌘X: corta lo seleccionado (en todos los cursores) o, sin selección, la línea.
+    pub fn cut(&mut self) -> Option<String> {
+        match self.selected_text() {
+            Some(t) => {
+                self.perform(Action::Edit(Edit::Delete));
+                Some(t)
+            }
+            None => {
+                let l = self.current_line();
+                self.delete_lines();
+                l
+            }
+        }
+    }
+
+    /// Autoguardado: guarda los archivos con cambios que llevan un rato sin tocarse (los
+    /// nuevos sin guardar nunca, no: necesitan que se les dé nombre). Devuelve los guardados.
+    pub fn autosave(&mut self, idle: Duration) -> Vec<Result<PathBuf, String>> {
+        let mut out = Vec::new();
+        for i in 0..self.docs.len() {
+            let d = &self.docs[i];
+            if d.dirty && d.saved != "\u{0}" && d.last_edit.is_none_or(|t| t.elapsed() >= idle) {
+                out.push(self.save_at(i).map(|_| self.docs[i].path.clone()));
+            }
+        }
+        out
+    }
+
     /// Guarda el archivo activo (temporal + `rename`).
     pub fn save(&mut self) -> Result<String, String> {
-        let Some(d) = self.docs.get_mut(self.active) else { return Err("No hay ningún archivo abierto".into()) };
+        self.save_at(self.active)
+    }
+
+    fn save_at(&mut self, i: usize) -> Result<String, String> {
+        let Some(d) = self.docs.get_mut(i) else { return Err("No hay ningún archivo abierto".into()) };
         let text = d.content.text();
         crate::config::write_atomic(&d.path, &text).map_err(|e| format!("No se pudo guardar {}: {e}", d.path.display()))?;
         d.saved = text;
@@ -739,8 +784,25 @@ mod tests {
         assert_eq!(f.doc().unwrap().extra.len(), 2);
         f.perform(Action::Edit(Edit::Paste(std::sync::Arc::new("1\n2\n3\n".into()))));
         assert_eq!(text(&f), "1, 2, 3\n");
-        assert!(f.single_cursor());
-        assert!(!f.single_cursor());
+        f.select_all_occurrences();
+        assert_eq!(f.selected_text().as_deref(), Some("1"), "una sola aparición de «1»");
+        f.perform(Action::Move(Motion::DocumentStart));
+        f.perform(Action::Select(Motion::Right));
+        f.single_cursor();
+        at(&mut f, 0, 0, Some((0, 7)));
+        assert_eq!(f.selected_text().as_deref(), Some("1, 2, 3"));
+        assert_eq!(f.cut().as_deref(), Some("1, 2, 3"));
+        assert_eq!(text(&f), "\n");
+        f.docs[0].last_edit = None;
+        let saved = f.autosave(Duration::from_secs(1));
+        assert_eq!(saved.len(), 1);
+        assert_eq!(std::fs::read_to_string(dir2.join("n.rs")).unwrap(), "\n");
+        assert!(f.autosave(Duration::from_secs(1)).is_empty(), "ya no hay cambios");
+        let (mut g, dir3) = editor_con("a b a\n", "o.rs");
+        at(&mut g, 0, 0, Some((0, 1)));
+        g.add_next_occurrence();
+        assert_eq!(g.selected_text().as_deref(), Some("a\na"));
+        let _ = std::fs::remove_dir_all(dir3);
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(dir2);
     }

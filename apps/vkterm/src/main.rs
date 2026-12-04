@@ -113,6 +113,10 @@ pub enum Message {
     PaletteClose,
     Dialog(bool),
     ContextMenu(PaneId, Point),
+    /// Clic derecho en el editor.
+    EditorMenu(PaneId),
+    MenuMove(i32),
+    Autosave,
     Start(PaneId),
     CloseRequested(window::Id),
     WindowFocused(window::Id),
@@ -398,6 +402,9 @@ impl App {
         });
         let focus = window::events().filter_map(|(id, e)| matches!(e, window::Event::Focused).then_some(Message::WindowFocused(id)));
         let mut subs = vec![wake, window::open_events().map(|_| Message::WindowOpened), window::close_requests().map(Message::CloseRequested), focus, iced::time::every(Duration::from_secs(3)).map(|_| Message::Tick)];
+        if self.settings.autosave {
+            subs.push(iced::time::every(Duration::from_secs(1)).map(|_| Message::Autosave));
+        }
         if self.script.is_some() && !self.shooting {
             subs.push(iced::time::every(Duration::from_millis(50)).map(|_| Message::ScriptTick));
         }
@@ -408,6 +415,28 @@ impl App {
         #[cfg(target_os = "macos")]
         if !self.menu_ready {
             self.menu_ready = macos::quit_through_app();
+        }
+    }
+
+    /// Guarda los archivos de todos los editores que llevan un segundo sin cambios.
+    fn autosave(&mut self) {
+        let mut saved = Vec::new();
+        let mut errors = Vec::new();
+        for v in self.views.values_mut() {
+            if let View::Editor(ed) = v {
+                for r in ed.autosave(Duration::from_secs(1)) {
+                    match r {
+                        Ok(p) => saved.push(p),
+                        Err(e) => errors.push(e),
+                    }
+                }
+            }
+        }
+        for p in &saved {
+            self.lsp.saved(p);
+        }
+        if let Some(e) = errors.pop() {
+            self.note(e);
         }
     }
 
@@ -631,8 +660,13 @@ impl App {
             }
             return Routed::Forward;
         }
-        if self.menu.is_some() {
-            return Routed::Capture(if press && ev.code == Code::Escape { vec![Message::MenuClose] } else { vec![] });
+        if let Some(m) = &self.menu {
+            return Routed::Capture(match ev.code {
+                Code::Escape if press => vec![Message::MenuClose],
+                Code::ArrowUp | Code::ArrowDown if press => vec![Message::MenuMove(if ev.code == Code::ArrowUp { -1 } else { 1 })],
+                Code::Enter if press => m.sel.and_then(|i| m.items.get(i)).map(|(_, a)| vec![Message::MenuPick(a.clone())]).unwrap_or_default(),
+                _ => vec![],
+            });
         }
         if self.palette.is_some() {
             if press {
@@ -687,13 +721,9 @@ impl App {
             if several && ev.code == Code::Escape && ev.mods.minus(Mods::LOCKS).is_empty() {
                 return Routed::Capture(vec![Message::Run(Command::EditorSingleCursor)]);
             }
-            // ⌘X sin selección corta la línea; con selección, lo hace el editor.
+            // ⌘X: lo hace vkTERM (con varios cursores, el de iced solo cortaría uno).
             let x = ev.mods.minus(Mods::LOCKS) == Mods::SUPER && ev.unshifted.or(ev.code.base_layout_char()) == Some('x');
-            let empty = match focus.and_then(|p| self.views.get(&p)) {
-                Some(View::Editor(ed)) => ed.doc().and_then(|d| d.content.selection()).is_none_or(|s| s.is_empty()),
-                _ => false,
-            };
-            if x && empty {
+            if x {
                 return Routed::Capture(vec![Message::Run(Command::EditorCutLine)]);
             }
         }
@@ -972,6 +1002,26 @@ impl App {
                     }
                 }
             }
+            Message::Autosave => {
+                self.autosave();
+                Task::none()
+            }
+            Message::EditorMenu(p) => {
+                let fx = self.model.get_mut().focus_pane(p);
+                let at = self.cursor_pos.get();
+                let mut focus = Task::none();
+                if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
+                    focus = iced::widget::operation::focus(ed.id.clone());
+                    // Sin selección, el cursor va antes al sitio del clic (como en la 0.6).
+                    let empty = ed.selected_text().is_none();
+                    if empty {
+                        let o = ed.origin.get();
+                        ed.perform(text_editor::Action::Click(Point::new(at.x - o.x, at.y - o.y)));
+                    }
+                }
+                self.open_editor_menu(at);
+                Task::batch([self.apply(fx), focus])
+            }
             Message::ContextMenu(p, at) => {
                 let fx = self.model.get_mut().focus_pane(p);
                 self.open_terminal_menu(at);
@@ -1019,6 +1069,17 @@ impl App {
                 self.apply(fx)
             }
             Message::MenuPick(a) => self.menu_pick(a),
+            Message::MenuMove(d) => {
+                if let Some(m) = self.menu.as_mut() {
+                    let n = m.items.len() as i32;
+                    m.sel = Some(match m.sel {
+                        None if d > 0 => 0,
+                        None => (n - 1) as usize,
+                        Some(i) => (i as i32 + d).rem_euclid(n) as usize,
+                    });
+                }
+                Task::none()
+            }
             Message::MenuClose => {
                 self.menu = None;
                 Task::none()
@@ -1107,6 +1168,13 @@ impl App {
                 let p = self.model.borrow().tab().and_then(|t| t.ide()).map(|i| i.explorer);
                 match p {
                     Some(p) => self.update(Message::ExplorerMenu(p, path)),
+                    None => Task::none(),
+                }
+            }
+            script::Step::EditorMenu(x, y) => {
+                self.cursor_pos.set(Point::new(x, y));
+                match self.ide_editor_pane() {
+                    Some(p) => self.update(Message::EditorMenu(p)),
                     None => Task::none(),
                 }
             }
@@ -1483,7 +1551,7 @@ impl App {
                 let focus = self.focused_pane();
                 let text = match focus.and_then(|p| self.views.get(&p)) {
                     // Sin selección, la línea (como VS Code).
-                    Some(View::Editor(ed)) => ed.doc().and_then(|d| d.content.selection()).filter(|s| !s.is_empty()).or_else(|| ed.current_line()),
+                    Some(View::Editor(ed)) => ed.selected_text().or_else(|| ed.current_line()),
                     Some(View::Terminal(_)) => {
                         let p = focus.unwrap();
                         let sel = self.selection(p);
@@ -1621,6 +1689,15 @@ impl App {
                 }
                 task
             }
+            Command::ToggleAutosave => {
+                self.settings.autosave = !self.settings.autosave;
+                self.settings.save();
+                self.note(if self.settings.autosave { "Autoguardado activado: los archivos se guardan solos al dejar de escribir" } else { "Autoguardado desactivado" });
+                if self.settings.autosave {
+                    self.autosave();
+                }
+                Task::none()
+            }
             Command::Save => {
                 if let Some(p) = self.ide_editor_pane() {
                     let r = match self.views.get_mut(&p) {
@@ -1749,10 +1826,9 @@ impl App {
                     Command::EditorSelectLine => ed.select_line(),
                     Command::EditorDeleteLine => ed.delete_lines(),
                     Command::EditorCutLine => {
-                        if let Some(l) = ed.current_line() {
-                            task = iced::clipboard::write(l);
+                        if let Some(t) = ed.cut() {
+                            task = iced::clipboard::write(t);
                         }
-                        ed.delete_lines();
                     }
                     Command::EditorMoveLineUp => ed.move_lines(true),
                     Command::EditorMoveLineDown => ed.move_lines(false),
@@ -2492,7 +2568,7 @@ impl App {
                 // Los errores, por encima de los avisos.
                 spans.sort_by_key(|s| s.2 == self.severity_color(lsp::Severity::Error));
                 let numbers = gutter::Gutter::new(&d.content, self.font, self.font_size, self.cell().0, TOP, line_no, current_no, ui.editor_bg).marks(marks);
-                let mut layers = stack![editor, gutter::Squiggles::new(&d.content, spans, LEFT, TOP)];
+                let mut layers = stack![editor, gutter::Squiggles::new(&d.content, spans, LEFT, TOP).origin(&ed.origin)];
                 if !d.extra.is_empty() {
                     let sel = Color { a: 0.55, ..ui.selection_bg };
                     layers = layers.push(gutter::Carets::new(&d.content, &d.extra, LEFT, TOP, ui.editor_fg, sel));
@@ -2505,7 +2581,7 @@ impl App {
                         .style(move |_| container::Style { background: Some(ui.quick_bg.into()), border: Border { color: ui.border, width: 1.0, radius: 4.0.into() }, ..Default::default() });
                     layers = layers.push(container(card).align_bottom(Length::Fill).align_right(Length::Fill).padding(12));
                 }
-                row![numbers, layers].into()
+                row![numbers, mouse_area(layers).on_right_press(Message::EditorMenu(p))].into()
             }
             None => container(
                 column![
@@ -2747,6 +2823,7 @@ fn all_commands() -> Vec<Command> {
         Command::GoToSymbol,
         Command::EditorGotoLine,
         Command::EditorReplace,
+        Command::ToggleAutosave,
         Command::EditorAddNextOccurrence,
         Command::EditorSelectAllOccurrences,
         Command::EditorPrevTab,

@@ -15,6 +15,7 @@
 //! quit                sale
 //! menu-quit           elige «Salir» en el menú de la app (como ⌘Q)
 //! link FILA COL       ⌘clic en esa celda del panel con el foco
+//! erclick X Y         clic derecho en el editor, en ese punto de la ventana
 //! ```
 
 use std::path::PathBuf;
@@ -35,6 +36,8 @@ pub enum Step {
     /// Menú contextual de una entrada del explorador y elegir una de sus opciones.
     ExplorerMenu(PathBuf),
     MenuPick(usize),
+    /// Clic derecho en el editor en ese punto de la ventana.
+    EditorMenu(f32, f32),
     /// ⌘clic en una celda (fila, columna) del terminal con el foco.
     Link(u16, u16),
     Quit,
@@ -76,6 +79,7 @@ pub fn command(name: &str) -> Option<Command> {
         "copy" => Command::Copy,
         "paste" => Command::Paste,
         "select-all" => Command::SelectAll,
+        "autosave" => Command::ToggleAutosave,
         "font-bigger" => Command::FontBigger,
         "font-smaller" => Command::FontSmaller,
         "scroll-up" => Command::ScrollPageUp,
@@ -171,6 +175,13 @@ pub fn parse(text: &str) -> Result<Vec<Step>, String> {
             "shot" => Step::Shot(arg.to_string()),
             "rclick" => Step::ExplorerMenu(PathBuf::from(arg)),
             "menu" => Step::MenuPick(arg.parse().map_err(|_| err())?),
+            "erclick" => {
+                let mut it = arg.split_whitespace().map(str::parse::<f32>);
+                match (it.next(), it.next()) {
+                    (Some(Ok(x)), Some(Ok(y))) => Step::EditorMenu(x, y),
+                    _ => return Err(err()),
+                }
+            }
             "link" => {
                 let mut it = arg.split_whitespace().map(|n| n.parse::<u16>());
                 match (it.next(), it.next()) {

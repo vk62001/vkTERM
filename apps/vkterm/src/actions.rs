@@ -30,7 +30,10 @@ pub enum MenuAction {
 
 pub struct Menu {
     pub at: Point,
+    /// Texto y acción; lo que va detrás de un tabulador es el atajo, a la derecha.
     pub items: Vec<(String, MenuAction)>,
+    /// La entrada elegida con ↑ ↓ (Enter la ejecuta).
+    pub sel: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -70,7 +73,21 @@ impl App {
             ("Dividir hacia abajo".into(), MenuAction::Run(Command::SplitDown)),
             ("Limpiar".into(), MenuAction::Run(Command::ClearScreen)),
         ];
-        self.menu = Some(Menu { at, items });
+        self.menu = Some(Menu { at, items, sel: None });
+    }
+
+    /// El menú del clic derecho del editor, como el de VS Code y la 0.6.
+    pub(crate) fn open_editor_menu(&mut self, at: Point) {
+        let items = vec![
+            ("Cortar\t⌘X".into(), MenuAction::Run(Command::EditorCutLine)),
+            ("Copiar\t⌘C".into(), MenuAction::Run(Command::Copy)),
+            ("Pegar\t⌘V".into(), MenuAction::Run(Command::Paste)),
+            ("Seleccionar todo\t⌘A".into(), MenuAction::Run(Command::SelectAll)),
+            ("Ir a la definición\tF12".into(), MenuAction::Run(Command::GoToDefinition)),
+            ("Buscar referencias\t⇧F12".into(), MenuAction::Run(Command::FindReferences)),
+            ("Paleta de comandos…\t⌘⇧P".into(), MenuAction::Run(Command::CommandPalette)),
+        ];
+        self.menu = Some(Menu { at, items, sel: None });
     }
 
     pub(crate) fn open_explorer_menu(&mut self, path: PathBuf) {
@@ -80,12 +97,12 @@ impl App {
             ("Carpeta nueva…".into(), MenuAction::NewFolder(dir.clone())),
             ("Renombrar…".into(), MenuAction::Rename(path.clone())),
             ("Mover a la Papelera".into(), MenuAction::Trash(path.clone())),
-            ("Copiar la ruta".into(), MenuAction::CopyPath(path.clone())),
-            ("Copiar la ruta relativa".into(), MenuAction::CopyRelative(path.clone())),
+            ("Copiar\tla ruta".into(), MenuAction::CopyPath(path.clone())),
+            ("Copiar\tla ruta relativa".into(), MenuAction::CopyRelative(path.clone())),
             ("Mostrar en el Finder".into(), MenuAction::Reveal(path.clone())),
         ];
         items.push(("Abrir un terminal aquí".into(), MenuAction::TerminalHere(dir)));
-        self.menu = Some(Menu { at: self.cursor_pos.get(), items });
+        self.menu = Some(Menu { at: self.cursor_pos.get(), items, sel: None });
     }
 
     fn prompt(&mut self, title: &str, value: String, action: PromptAction) -> Task<Message> {
@@ -338,9 +355,12 @@ impl App {
     pub(crate) fn view_menu<'a>(&'a self, m: &'a Menu) -> Element<'a, Message> {
         let ui = self.theme.ui;
         let mut col = column![].spacing(0);
-        for (label, a) in &m.items {
-            col = col.push(button(text(label.clone()).size(13)).on_press(Message::MenuPick(a.clone())).padding([4, 14]).width(Length::Fill).style(move |_, st| button::Style {
-                background: matches!(st, button::Status::Hovered).then_some(ui.quick_selection_bg.into()),
+        for (i, (label, a)) in m.items.iter().enumerate() {
+            let (name, keys) = label.split_once('\t').unwrap_or((label, ""));
+            let line = iced::widget::row![text(name.to_string()).size(13), Space::new().width(Length::Fill), text(keys.to_string()).size(12).color(ui.description)];
+            let chosen = m.sel == Some(i);
+            col = col.push(button(line).on_press(Message::MenuPick(a.clone())).padding([4, 14]).width(Length::Fill).style(move |_, st| button::Style {
+                background: (chosen || matches!(st, button::Status::Hovered)).then_some(ui.quick_selection_bg.into()),
                 text_color: ui.quick_fg,
                 ..Default::default()
             }));

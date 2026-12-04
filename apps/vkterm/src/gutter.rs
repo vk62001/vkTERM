@@ -109,11 +109,18 @@ pub struct Squiggles<'a> {
     /// El relleno del editor: dónde empieza el texto.
     left: f32,
     top: f32,
+    /// Aquí se apunta, al dibujar, dónde empieza el texto en la ventana.
+    origin: Option<&'a std::cell::Cell<Point>>,
 }
 
 impl<'a> Squiggles<'a> {
     pub fn new(content: &'a Content, spans: Vec<((usize, usize), (usize, usize), Color)>, left: f32, top: f32) -> Self {
-        Squiggles { content, spans, left, top }
+        Squiggles { content, spans, left, top, origin: None }
+    }
+
+    pub fn origin(mut self, cell: &'a std::cell::Cell<Point>) -> Self {
+        self.origin = Some(cell);
+        self
     }
 }
 
@@ -128,10 +135,13 @@ impl<'a> Widget<Message, iced::Theme, iced::Renderer> for Squiggles<'a> {
 
     fn draw(&self, _tree: &Tree, renderer: &mut iced::Renderer, _theme: &iced::Theme, _style: &renderer::Style, layout: Layout<'_>, _cursor: mouse::Cursor, _viewport: &Rectangle) {
         use iced::advanced::Renderer as _;
+        let bounds = layout.bounds();
+        if let Some(o) = self.origin {
+            o.set(Point::new(bounds.x + self.left, bounds.y + self.top));
+        }
         if self.spans.is_empty() {
             return;
         }
-        let bounds = layout.bounds();
         let mut lines: Vec<(f32, f32, f32, Color)> = Vec::new();
         self.content.with_editor(|e| {
             for run in e.buffer().layout_runs() {

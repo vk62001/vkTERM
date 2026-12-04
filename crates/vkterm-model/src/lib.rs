@@ -107,7 +107,10 @@ pub enum Command {
     EditorOutdent,
     EditorSelectLine,
     EditorDeleteLine,
+    /// ⌘X en el editor: lo seleccionado (en todos los cursores) o, sin selección, la línea.
     EditorCutLine,
+    /// Guardar solos los archivos al dejar de escribir (se recuerda).
+    ToggleAutosave,
     EditorMoveLineUp,
     EditorMoveLineDown,
     EditorCopyLineUp,
@@ -223,7 +226,8 @@ impl Command {
             EditorOutdent => "Editor: reducir la sangría".into(),
             EditorSelectLine => "Editor: seleccionar la línea".into(),
             EditorDeleteLine => "Editor: borrar la línea".into(),
-            EditorCutLine => "Editor: cortar la línea".into(),
+            EditorCutLine => "Editor: cortar".into(),
+            ToggleAutosave => "Archivo: activar o desactivar el autoguardado".into(),
             EditorMoveLineUp => "Editor: subir la línea".into(),
             EditorMoveLineDown => "Editor: bajar la línea".into(),
             EditorCopyLineUp => "Editor: duplicar la línea hacia arriba".into(),

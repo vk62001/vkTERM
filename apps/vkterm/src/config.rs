@@ -54,11 +54,13 @@ pub struct Settings {
     /// Dejar que los programas copien al portapapeles (OSC 52, p. ej. desde ssh o tmux).
     /// Leerlo no se permite nunca.
     pub clipboard_write: bool,
+    /// Guardar solo los archivos poco después de dejar de escribir.
+    pub autosave: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { theme: crate::theme::default_id().to_string(), font_family: "Menlo".into(), font_size: 13.0, scrollback_lines: 10_000, clipboard_write: true }
+        Settings { theme: crate::theme::default_id().to_string(), font_family: "Menlo".into(), font_size: 13.0, scrollback_lines: 10_000, clipboard_write: true, autosave: false }
     }
 }
 
