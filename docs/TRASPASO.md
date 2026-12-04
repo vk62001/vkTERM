@@ -1,6 +1,6 @@
 # vkTERM 2 — traspaso para seguir trabajando
 
-Estado al 4-12-2026 y cómo continuar sin preguntar al usuario lo que ya está decidido.
+Estado al 4-12-2026 (segunda tanda, en el Mac mini) y cómo continuar sin preguntar al usuario lo que ya está decidido.
 Léelo entero antes de tocar nada.
 
 ## Qué es y dónde está
@@ -18,22 +18,32 @@ propios**, solo macOS por ahora. Se trabaja en la rama **`vkterm2`** de este rep
 - `crates/vkterm-engine-ghostty`: libghostty-vt por su ABI C.
 - `apps/vkterm` (binario `vkterm2`): la app. `main.rs` (vistas, actualización, efectos),
   `router.rs` (teclado antes que nadie), `term_view.rs`, `keys.rs` (teclas muertas = composición),
-  `session.rs` (reabrir pestañas), `macos.rs` (menú «Salir»), `actions.rs` (menús, git,
-  memoria por carpeta), `explorer.rs`, `editor.rs`, `palette.rs`, `script.rs` (pruebas con guion).
+  `session.rs` (reabrir pestañas), `macos.rs` (menú «Salir», portapapeles), `actions.rs` (menús,
+  memoria por carpeta), `explorer.rs`, `editor.rs` (también la edición de líneas), `palette.rs`,
+  `script.rs` (pruebas con guion), `gutter.rs` (números de línea y subrayados), `syntax.rs`
+  (resaltado con los colores del tema), `lsp.rs` (cliente LSP), `scm.rs` + `scm_view.rs`
+  (control de código fuente), `links.rs` (⌘clic en el terminal).
+- `third_party/iced_widget`: iced_widget 0.14.2 con **un** método más
+  (`Content::with_editor`, ver su `VKTERM.md`); se usa con `[patch.crates-io]`.
 - Lo demás (`vkterm-core`, `vkterm-session`, `vkterm-bench`, `vkterm-engine-alacritty`,
   `results/`, `docs/fase-1a/`) es de la Fase 1A: comparación de motores e interfaces.
 
 ## Compilar e instalar
 
 ```sh
-rustup toolchain install 1.99.0          # la app necesita 1.99.0
+rustup toolchain install 1.99.0          # la app necesita 1.99.0 (más rust-analyzer para el LSP)
 scripts/fetch-libghostty-vt.sh           # descarga y comprueba libghostty-vt 1.0.1 (no se versiona)
 cargo +1.99.0 build --release -p vkterm -p vkterm-reaper
 scripts/bundle-macos.sh --install        # → /Applications/vkTERM 2.app (firma ad hoc)
 ```
 
+En el **Mac mini** (M4, 16 GB, con Ollama cargado siempre: 8,5 GB) hay Rust por `brew install
+rustup` (permiso del usuario del 4-12-2026, «que no choque con el modelo de IA»): compilar
+siempre con `nice -n 19 … -j 3` y `PATH=/opt/homebrew/opt/rustup/bin:$PATH`. Allí no hay
+credenciales de GitHub: los commits se suben desde la M5 o con un `git push` del usuario.
+
 Pruebas: `cargo +1.99.0 test --release -p vkterm -p vkterm-model -p vkterm-mux -p vkterm-engine-ghostty`
-(20 + 9 + 3 + 7) y `cargo test --release -- --test-threads=1` (36, las de la Fase 1A).
+(29 + 11 + 3 + 8) y `cargo test --release -- --test-threads=1` (36, las de la Fase 1A).
 Herramientas: Xcode, `rg` (ripgrep, para ⌘⇧F), git; `claude` y `codex` para los paneles de agentes.
 
 ## Reglas de trabajo (decididas por el usuario)
@@ -65,6 +75,13 @@ VKTERM2_HOME=/tmp/x VKTERM2_SCRIPT=guion.txt VKTERM2_WINDOW=x,y,ancho,alto targe
   cambia el editor interno en cada recolocación y una captura tomada entre una recolocación
   y el dibujo siguiente sale **con el editor vacío** (solo en la captura, no en pantalla).
 - `quit` sale a la fuerza; `menu-quit` elige «Salir» en el menú (ahora pregunta).
+- Otros pasos: `run scm|explorer|new-window|definition|hover|next-problem|zone-N…`,
+  `link FILA COL` (⌘clic en una celda, filas desde 0), `key f12`, `key alt+down`.
+- `shot` captura la ventana activa (con varias ventanas, la del modelo).
+- Para probar OSC 52 sin tocar el portapapeles del usuario: `clipboard_write = false` en el
+  `settings.toml` del `VKTERM2_HOME` de prueba (sale el aviso y no se copia).
+- El LSP se prueba con un proyecto pequeño (p. ej. `cargo new` en el scratchpad), no con
+  este repositorio: rust-analyzer gasta mucha memoria y el Mac mini tiene el modelo cargado.
 - Para probar como lo abre el usuario (LaunchServices):
   `open -n -W --env VKTERM2_HOME=… --env VKTERM2_SCRIPT=… "/Applications/vkTERM 2.app"`.
 - En macOS no hay `timeout`. `perl -e 'alarm 60; exec @ARGV' "/ruta con espacios"` **falla
@@ -86,21 +103,48 @@ carpeta de cada terminal, IDE con sus archivos; un IDE cuya carpeta aún no exis
 externo sin montar— se abre cuando aparece); ⌘Q siempre pregunta. Teclado físico español
 ISO comprobado el 4-12-2026: teclas muertas (´ ¨), ⌥2, ⌥E, Enter.
 
-## Lo que falta (en este orden)
+Segunda tanda (4-12-2026, todo con guion y capturas; nada con teclado físico):
 
-1. **Editor:** números de línea (el `text_editor` de iced no tiene margen: hay que dibujarlo
-   al lado, sincronizado con el desplazamiento) y los colores de sintaxis de los temas de VS
-   Code (hoy usa los temas de `iced_highlighter`).
-2. **LSP:** errores y avisos, ir a la definición (la 0.6 lo tenía).
-3. **Source Control (⌃⇧G)** completo como en la 0.6, con el aviso de conflictos antes de
-   fusionar (`git merge-tree`).
-4. **Ventanas:** varias ventanas y «traer el IDE aquí» (`vkterm2 .` en otra pestaña se
-   queda con un IDE abierto en otra parte).
-5. **Terminal:** enlaces OSC 8 y ⌘clic en rutas y URL; política del portapapeles OSC 52;
-   pegar imágenes en los paneles de Claude y Codex.
-6. **Solo el usuario:** IME (japonés, chino…) con teclado real; uso diario hasta que
-   sustituya a la 0.6.
-7. **Al final:** fusionar `vkterm2` en `main` (cuando el usuario lo diga) y limpieza
+- **Editor:** números de línea (margen propio que lee del editor de iced dónde quedó cada
+  línea, también las partidas) y la línea del cursor resaltada; colores de sintaxis de los
+  24 temas (gramáticas de syntect, grupos `syntax` del tema con caída al padre, como Micro).
+  Edición de líneas: ⌘/ (⌘⇧7) ⌘] ⌘[ ⌘L ⌘⇧K ⌥↑ ⌥↓ ⌥⇧↑ ⌥⇧↓, ⌘↑ ⌘↓ (principio y fin; antes
+  desplazaban el historial), ⌃G ir a la línea, ⌘C ⌘X sin selección = la línea.
+- **LSP** (`lsp.rs`, un servidor por carpeta y lenguaje: rust-analyzer, typescript-language-
+  server, pyright, gopls, sourcekit-lsp, clangd; busca los de la 0.6 y el PATH de la shell de
+  inicio de sesión): errores y avisos subrayados, marca en el margen, recuento y mensaje de la
+  línea en la barra de estado, F12 definición, ⌘K ⌘I información, F8 / ⇧F8 problemas.
+- **Control de código fuente (⌃⇧G, ⌘⇧E vuelve)** como en la 0.6: rama, ↓↑, fusión en curso
+  con el mensaje de git, grupos con letra y color, Espacio / Enter (diff en el editor) / → /
+  ⌫ (pregunta), commit con Enter o ⌘Enter (sin nada preparado, pregunta), conflictos con otra
+  rama antes de fusionar (`git merge-tree`, también en la barra de estado; la rama se recuerda
+  por carpeta), y en ⌘⇧P pull, push (publica en el único remoto), sincronizar, fetch, comparar,
+  abortar, actualizar.
+- **Ventanas:** ⌘⇧N; cada pestaña es de una ventana (⌘T, ⌃Tab, ⌘1–9 no salen de ella; cerrar
+  su última pestaña cierra la ventana; el botón de cerrar pregunta); la sesión las reabre.
+  **Traer el IDE aquí:** `vkterm2 .` en una pestaña de terminal trae el IDE de esa carpeta con
+  todo vivo; la otra vuelve a su terminal y lo dice. Desde fuera, se va a su pestaña.
+- **Terminal:** ⌘clic en enlaces OSC 8 y en URL o rutas escritas (`ruta:línea:col` al editor
+  del IDE; fuera del IDE, con su app; con ⌘ el puntero lo indica); OSC 52: los programas
+  copian al portapapeles (`clipboard_write`, aviso en la barra) y nunca lo leen; ⌘V con solo
+  una imagen la adjunta en Claude Code y Codex (⌃V), también en el modo terminal.
+- Arreglos: `move_to` de iced dejaba la selección anterior y una línea inexistente tiraba la
+  app (ahora `editor::place`); un aviso largo ya no tapa la barra de estado.
+
+## Lo que falta
+
+1. **Solo el usuario, con teclado y pantalla reales** (una acción pequeña por mensaje):
+   ⌘clic en un enlace, ⌘V de una imagen en Claude Code, ⌥↑↓ y ⌘⇧7 en el editor, F12 y F8
+   (en el teclado del Mac van con fn), ⌃⇧G con un repositorio de verdad, dos ventanas con
+   ⌘⇧N y `vkterm2 .` desde la otra; IME (japonés, chino…). Uso diario hasta que sustituya a
+   la 0.6.
+2. **De la 0.6 que aún no está** (comparado con `docs/keybindings.md` de `main`):
+   multicursor ⌘D (el `text_editor` de iced no lo tiene), ⌥⌘F reemplazar en el archivo,
+   cerrar brackets y guías de sangría, ⇧F12 referencias, ⌘I sugerencias, ⌘K ⌘R renombrar,
+   ⌘K ⌘F formato, ⌘⇧O símbolos, ⌘K Z ampliar el panel, ⌘K ⌘C copiar todo el historial,
+   ⌘⌥← ⌘⌥→ pestañas del editor, «Git: Historial / Blame del archivo», autoguardado,
+   «Editor: Dividir», menú del clic derecho en el editor, la vista «Buscar» con reemplazo.
+3. **Al final:** fusionar `vkterm2` en `main` (cuando el usuario lo diga) y limpieza
    (quitar vkTERM 0.6, «vkTERM Test» e iTerm si el usuario quiere).
 
 Comparar con la 0.6 en `main` (`docs/`, `CHANGELOG.md`) para no olvidar nada que el usuario
