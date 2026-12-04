@@ -51,11 +51,14 @@ pub struct Settings {
     pub font_family: String,
     pub font_size: f32,
     pub scrollback_lines: usize,
+    /// Dejar que los programas copien al portapapeles (OSC 52, p. ej. desde ssh o tmux).
+    /// Leerlo no se permite nunca.
+    pub clipboard_write: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { theme: crate::theme::default_id().to_string(), font_family: "Menlo".into(), font_size: 13.0, scrollback_lines: 10_000 }
+        Settings { theme: crate::theme::default_id().to_string(), font_family: "Menlo".into(), font_size: 13.0, scrollback_lines: 10_000, clipboard_write: true }
     }
 }
 

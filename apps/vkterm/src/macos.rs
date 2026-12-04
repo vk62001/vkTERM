@@ -14,6 +14,16 @@ use objc2::{ClassType, DeclaredClass, declare_class, msg_send_id, mutability, se
 use objc2_app_kit::{NSApplication, NSMenuItem};
 use objc2_foundation::MainThreadMarker;
 
+/// El portapapeles tiene una imagen y ningún texto (⌘V en Claude Code o Codex la adjunta).
+pub fn clipboard_only_image() -> bool {
+    let types = unsafe { objc2_app_kit::NSPasteboard::generalPasteboard().types() };
+    let Some(types) = types else { return false };
+    let names: Vec<String> = types.iter().map(|t| t.to_string()).collect();
+    let image = names.iter().any(|t| matches!(t.as_str(), "public.png" | "public.tiff" | "public.jpeg" | "public.heic"));
+    let text = names.iter().any(|t| matches!(t.as_str(), "public.utf8-plain-text" | "NSStringPboardType" | "public.file-url"));
+    image && !text
+}
+
 /// Se eligió «Salir» en el menú.
 pub static QUIT_REQUESTED: AtomicBool = AtomicBool::new(false);
 

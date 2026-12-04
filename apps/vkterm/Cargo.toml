@@ -30,4 +30,4 @@ tokio = { version = "1", features = ["time"] }
 # Las mismas versiones que usa winit 0.30 (para el menú de la app).
 objc2 = "0.5.2"
 objc2-foundation = { version = "0.2.2", features = ["NSArray", "NSEnumerator", "NSString", "NSThread"] }
-objc2-app-kit = { version = "0.2.2", features = ["NSApplication", "NSMenu", "NSMenuItem", "NSResponder"] }
+objc2-app-kit = { version = "0.2.2", features = ["NSApplication", "NSMenu", "NSMenuItem", "NSPasteboard", "NSResponder"] }

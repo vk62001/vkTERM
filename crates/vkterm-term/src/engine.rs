@@ -74,6 +74,16 @@ pub trait TerminalEngine: Send {
     /// Colores del tema.
     fn set_colors(&mut self, _colors: &Colors) {}
 
+    /// El enlace (OSC 8) de una celda de la vista, si lo tiene.
+    fn hyperlink_at(&mut self, _row: u16, _col: u16) -> Option<String> {
+        None
+    }
+
+    /// Lo que el programa pidió copiar al portapapeles (OSC 52) desde la última vez.
+    fn take_clipboard_writes(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Busca `needle` en la pantalla y el historial. `step` 1 (siguiente) o -1 (anterior)
     /// mueve la coincidencia seleccionada y desplaza la vista hasta ella; 0 solo actualiza.
     fn find(&mut self, _needle: &str, _step: i32) -> Find {

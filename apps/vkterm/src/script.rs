@@ -14,6 +14,7 @@
 //! shot captura.png    guarda la imagen de la ventana
 //! quit                sale
 //! menu-quit           elige «Salir» en el menú de la app (como ⌘Q)
+//! link FILA COL       ⌘clic en esa celda del panel con el foco
 //! ```
 
 use std::path::PathBuf;
@@ -34,6 +35,8 @@ pub enum Step {
     /// Menú contextual de una entrada del explorador y elegir una de sus opciones.
     ExplorerMenu(PathBuf),
     MenuPick(usize),
+    /// ⌘clic en una celda (fila, columna) del terminal con el foco.
+    Link(u16, u16),
     Quit,
     MenuQuit,
 }
@@ -168,6 +171,13 @@ pub fn parse(text: &str) -> Result<Vec<Step>, String> {
             "shot" => Step::Shot(arg.to_string()),
             "rclick" => Step::ExplorerMenu(PathBuf::from(arg)),
             "menu" => Step::MenuPick(arg.parse().map_err(|_| err())?),
+            "link" => {
+                let mut it = arg.split_whitespace().map(|n| n.parse::<u16>());
+                match (it.next(), it.next()) {
+                    (Some(Ok(r)), Some(Ok(c))) => Step::Link(r, c),
+                    _ => return Err(err()),
+                }
+            }
             "quit" => Step::Quit,
             "menu-quit" => Step::MenuQuit,
             _ => return Err(err()),

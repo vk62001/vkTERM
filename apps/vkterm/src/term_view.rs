@@ -139,6 +139,12 @@ impl<'a> Widget<Message, iced::Theme, iced::Renderer> for TermView<'a> {
                 let cell = self.cell_at(bounds, pos);
                 let mods = app.mods.get();
                 let button = crate::keys::button(*b);
+                // ⌘clic en un enlace o una ruta: se abre (también con un programa que usa el ratón).
+                if *b == mouse::Button::Left && mods.contains(Mods::SUPER) && app.link_at(pane, cell).is_some() {
+                    shell.publish(Message::OpenLink(pane, cell));
+                    shell.capture_event();
+                    return;
+                }
                 if app.mouse_reporting(pane) && !mods.contains(Mods::SHIFT) {
                     app.send_mouse(pane, MouseEvent { action: MouseAction::Press, button, col: cell.col, row: cell.row, mods });
                     state.reporting = Some(button);
@@ -236,7 +242,12 @@ impl<'a> Widget<Message, iced::Theme, iced::Renderer> for TermView<'a> {
     }
 
     fn mouse_interaction(&self, _tree: &Tree, layout: Layout<'_>, cursor: mouse::Cursor, _viewport: &Rectangle, _renderer: &iced::Renderer) -> mouse::Interaction {
-        if cursor.is_over(layout.bounds()) && !self.app.mouse_reporting(self.pane) { mouse::Interaction::Text } else { mouse::Interaction::None }
+        let bounds = layout.bounds();
+        let Some(pos) = cursor.position_over(bounds) else { return mouse::Interaction::None };
+        if self.app.mods.get().contains(Mods::SUPER) && self.app.link_at(self.pane, self.cell_at(bounds, pos)).is_some() {
+            return mouse::Interaction::Pointer;
+        }
+        if !self.app.mouse_reporting(self.pane) { mouse::Interaction::Text } else { mouse::Interaction::None }
     }
 
     fn draw(&self, _tree: &Tree, renderer: &mut iced::Renderer, _theme: &iced::Theme, _style: &renderer::Style, layout: Layout<'_>, _cursor: mouse::Cursor, _viewport: &Rectangle) {

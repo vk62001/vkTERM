@@ -15,6 +15,7 @@ mod fuzzy;
 mod gutter;
 mod ipc;
 mod keys;
+mod links;
 mod lsp;
 #[cfg(target_os = "macos")]
 mod macos;
@@ -130,6 +131,8 @@ pub enum Message {
     /// La ventana se abrió (ya existe el menú de la app).
     WindowOpened,
     HoverClose,
+    /// ⌘clic en un enlace o una ruta del terminal.
+    OpenLink(PaneId, CellPos),
     ScmInput(PaneId, String),
     /// Entrar en el mensaje del commit (o volver a la lista).
     ScmEdit(PaneId, bool),
@@ -480,6 +483,52 @@ impl App {
         });
     }
 
+    /// El enlace bajo una celda: el OSC 8 del programa o la URL o ruta escrita ahí.
+    pub fn link_at(&self, pane: PaneId, cell: CellPos) -> Option<links::Link> {
+        if let Some(uri) = self.with_term(pane, |t| t.with_engine(|e| e.hyperlink_at(cell.row, cell.col))).flatten() {
+            return links::classify(&uri, None).or(Some(links::Link::Url(uri)));
+        }
+        let (line, col) = self.with_screen(pane, |s| {
+            let row = cell.row as usize;
+            if row >= s.rows as usize {
+                return (Vec::new(), 0);
+            }
+            // Una letra por columna (la cola de un carácter ancho cuenta como parte de él).
+            let mut line = Vec::new();
+            let mut col = 0;
+            for (i, c) in s.cells[row * s.cols as usize..(row + 1) * s.cols as usize].iter().enumerate() {
+                if i == cell.col as usize {
+                    col = line.len().saturating_sub(usize::from(c.width == 0));
+                }
+                if c.width == 0 {
+                    continue;
+                }
+                line.push(c.text.chars().next().unwrap_or(' '));
+            }
+            (line, col)
+        })?;
+        let token = links::token_at(&line, col)?;
+        let cwd = self.with_term(pane, |t| t.cwd()).flatten();
+        links::classify(&token, cwd.as_deref())
+    }
+
+    /// ⌘V sin texto en el portapapeles: si hay una imagen y el panel es Claude Code o Codex,
+    /// se le manda ⌃V para que la adjunte (como en vkTERM 0.6).
+    fn paste_image(&mut self) {
+        let Some(p) = self.focused_pane() else { return };
+        let role = self.model.borrow().role(p);
+        let agent = matches!(role, Some(Role::Claude | Role::Codex))
+            || self.with_term(p, |t| t.foreground_name()).flatten().is_some_and(|n| matches!(n.as_str(), "claude" | "codex"));
+        #[cfg(target_os = "macos")]
+        let image = macos::clipboard_only_image();
+        #[cfg(not(target_os = "macos"))]
+        let image = false;
+        if agent && image {
+            self.on_terminal_input(p);
+            self.with_term(p, |t| t.write(vec![0x16]));
+        }
+    }
+
     pub fn with_screen<R>(&self, pane: PaneId, f: impl FnOnce(&Screen) -> R) -> Option<R> {
         self.screens.borrow().get(&pane).map(f)
     }
@@ -719,7 +768,26 @@ impl App {
                 Task::none()
             }
             Message::Clipboard(Some(t)) => self.paste(t),
-            Message::Clipboard(None) => Task::none(),
+            Message::Clipboard(None) => {
+                self.paste_image();
+                Task::none()
+            }
+            Message::OpenLink(p, cell) => match self.link_at(p, cell) {
+                Some(links::Link::Url(u)) => {
+                    links::open_outside(&u);
+                    Task::none()
+                }
+                Some(links::Link::Path(path, line)) => {
+                    let ide = self.model.borrow().tab().is_some_and(|t| t.ide().is_some());
+                    if ide && path.is_file() {
+                        self.open_file_at(&path, line.unwrap_or(1))
+                    } else {
+                        links::open_outside(&path.to_string_lossy());
+                        Task::none()
+                    }
+                }
+                None => Task::none(),
+            },
             Message::PasteConfirm(yes) => {
                 if let Some((p, t)) = self.pending_paste.take() {
                     if yes {
@@ -1002,6 +1070,13 @@ impl App {
                 Some(a) => self.update(Message::MenuPick(a)),
                 None => Task::none(),
             },
+            script::Step::Link(row, col) => match self.focused_pane() {
+                Some(p) if self.link_at(p, CellPos { row, col }).is_some() => self.update(Message::OpenLink(p, CellPos { row, col })),
+                _ => {
+                    eprintln!("[guion] no hay enlace en {row},{col}");
+                    Task::none()
+                }
+            },
             script::Step::Quit => self.quit(),
             script::Step::MenuQuit => {
                 #[cfg(target_os = "macos")]
@@ -1072,6 +1147,27 @@ impl App {
         Task::none()
     }
 
+    /// Lo que los programas copiaron con OSC 52 (si se permite en los ajustes).
+    fn clipboard_writes(&mut self) -> Task<Message> {
+        let mut last = None;
+        let panes: Vec<PaneId> = self.views.iter().filter(|(_, v)| matches!(v, View::Terminal(_))).map(|(p, _)| *p).collect();
+        for p in panes {
+            if let Some(w) = self.with_term(p, |t| t.with_engine(|e| e.take_clipboard_writes())) {
+                if let Some(t) = w.into_iter().last() {
+                    last = Some(t);
+                }
+            }
+        }
+        let Some(text) = last else { return Task::none() };
+        if !self.settings.clipboard_write {
+            self.note("Un programa intentó copiar al portapapeles (desactivado en los ajustes: clipboard_write)");
+            return Task::none();
+        }
+        let n = text.chars().count();
+        self.note(format!("Copiado al portapapeles desde el terminal ({n} caracteres)"));
+        iced::clipboard::write(text)
+    }
+
     fn on_wake(&mut self) -> Task<Message> {
         let mut tasks = Vec::new();
         #[cfg(target_os = "macos")]
@@ -1098,6 +1194,7 @@ impl App {
         }
         tasks.push(self.lsp_events());
         self.scm_take_all();
+        tasks.push(self.clipboard_writes());
         let notices: Vec<String> = std::mem::take(&mut *self.bg_notices.lock().unwrap());
         if !notices.is_empty() {
             for n in notices {

@@ -23,6 +23,34 @@ use vkterm_term::{Action, Code, Find, KeyEvent, Modes, Mods, Scrollbar, Span, Te
 #[derive(Default)]
 struct Shared {
     responses: Vec<u8>,
+    /// Texto que el programa quiere en el portapapeles (OSC 52); la app decide.
+    clipboard: Vec<String>,
+}
+
+/// OSC 52 (y los equivalentes de iTerm2 y Kitty): solo el portapapeles normal y el texto.
+unsafe extern "C" fn on_clipboard_write(_t: GhosttyTerminal, userdata: *mut c_void, w: *const GhosttyClipboardWrite) {
+    if userdata.is_null() || w.is_null() {
+        return;
+    }
+    let shared = unsafe { &mut *(userdata as *mut Shared) };
+    let w = unsafe { &*w };
+    let mut result = GHOSTTY_CLIPBOARD_WRITE_RESULT_UNSUPPORTED;
+    if w.location == GHOSTTY_CLIPBOARD_LOCATION_STANDARD && !w.contents.is_null() {
+        let contents = unsafe { std::slice::from_raw_parts(w.contents, w.contents_len) };
+        let text = contents.iter().find(|c| {
+            let mime = unsafe { std::slice::from_raw_parts(c.mime.ptr, c.mime.len) };
+            mime.is_empty() || mime.starts_with(b"text/plain")
+        });
+        if let Some(c) = text {
+            let data = if c.data.ptr.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(c.data.ptr, c.data.len) } };
+            shared.clipboard.push(String::from_utf8_lossy(data).into_owned());
+            result = GHOSTTY_CLIPBOARD_WRITE_RESULT_SUCCESS;
+        }
+    }
+    if let Some(reply) = w.reply {
+        let r = GhosttyClipboardWriteReply { size: std::mem::size_of::<GhosttyClipboardWriteReply>(), result, remember: false };
+        unsafe { reply(w, &r) };
+    }
 }
 
 unsafe extern "C" fn on_write_pty(_t: GhosttyTerminal, userdata: *mut c_void, data: *const u8, len: usize) {
@@ -72,6 +100,9 @@ impl GhosttyEngine {
             check(ghostty_terminal_set(term, GHOSTTY_TERMINAL_OPT_USERDATA, ud as *const c_void), "USERDATA");
             let cb: GhosttyTerminalWritePtyFn = Some(on_write_pty);
             check(ghostty_terminal_set(term, GHOSTTY_TERMINAL_OPT_WRITE_PTY, cb.map_or(ptr::null(), |f| f as *const c_void)), "WRITE_PTY");
+            // Sin función de lectura: OSC 52 «?» (leer el portapapeles) se ignora siempre.
+            let clip: GhosttyTerminalClipboardWriteFn = Some(on_clipboard_write);
+            check(ghostty_terminal_set(term, GHOSTTY_TERMINAL_OPT_CLIPBOARD_WRITE, clip.map_or(ptr::null(), |f| f as *const c_void)), "CLIPBOARD_WRITE");
             // La misma paleta y los mismos colores por defecto que el motor A.
             apply_colors(term, &Colors::default());
             // Por defecto hay además un límite de 10 000 bytes (≈ una página); se quita para
@@ -614,6 +645,26 @@ impl TerminalEngine for GhosttyEngine {
         apply_colors(self.term, colors);
     }
 
+    fn hyperlink_at(&mut self, row: u16, col: u16) -> Option<String> {
+        unsafe {
+            let point = GhosttyPoint { tag: GHOSTTY_POINT_TAG_VIEWPORT, value: GhosttyPointValue { coordinate: GhosttyPointCoordinate { x: col, y: row as u32 } } };
+            let mut r: GhosttyGridRef = std::mem::zeroed();
+            if ghostty_terminal_grid_ref(self.term, point, &mut r) != GHOSTTY_SUCCESS {
+                return None;
+            }
+            let mut len = 0usize;
+            if ghostty_grid_ref_hyperlink_uri(&r, ptr::null_mut(), 0, &mut len) != GHOSTTY_OUT_OF_SPACE || len == 0 {
+                return None;
+            }
+            let mut buf = vec![0u8; len];
+            (ghostty_grid_ref_hyperlink_uri(&r, buf.as_mut_ptr(), len, &mut len) == GHOSTTY_SUCCESS).then(|| String::from_utf8_lossy(&buf[..len]).into_owned())
+        }
+    }
+
+    fn take_clipboard_writes(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.shared.clipboard)
+    }
+
     fn find(&mut self, needle: &str, step: i32) -> Find {
         unsafe {
             if self.search.is_null() {
@@ -707,6 +758,22 @@ mod tests {
         assert!(r.contains("\x1b[?"), "{r:?}");
         assert!(r.contains("\x1b[?1u"), "{r:?}");
         assert_eq!(e.modes().kitty_flags, 1);
+    }
+
+    #[test]
+    fn enlaces_osc8_y_portapapeles_osc52() {
+        let mut e = GhosttyEngine::new(30, 5, 100);
+        e.feed(b"ver \x1b]8;;https://example.com/a\x1b\\aqui\x1b]8;;\x1b\\ fin");
+        assert_eq!(e.hyperlink_at(0, 5).as_deref(), Some("https://example.com/a"));
+        assert_eq!(e.hyperlink_at(0, 1), None);
+        assert_eq!(e.hyperlink_at(0, 9), None);
+        // «hola» en base64, al portapapeles normal; la lectura («?») se ignora.
+        e.feed(b"\x1b]52;c;aG9sYQ==\x07\x1b]52;c;?\x07");
+        assert_eq!(e.take_clipboard_writes(), vec!["hola".to_string()]);
+        let mut r = Vec::new();
+        e.take_responses(&mut r);
+        assert!(r.is_empty(), "no se contesta con el portapapeles: {r:?}");
+        assert!(e.take_clipboard_writes().is_empty());
     }
 
     #[test]
