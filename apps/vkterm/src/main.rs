@@ -15,6 +15,7 @@ mod fuzzy;
 mod gutter;
 mod ipc;
 mod keys;
+mod lsp;
 #[cfg(target_os = "macos")]
 mod macos;
 mod palette;
@@ -29,7 +30,7 @@ mod term_view;
 mod theme;
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -125,6 +126,7 @@ pub enum Message {
     PromptClose,
     /// La ventana se abrió (ya existe el menú de la app).
     WindowOpened,
+    HoverClose,
 }
 
 #[derive(Clone, Debug)]
@@ -191,6 +193,11 @@ pub struct App {
     menu_ready: bool,
     /// Un guion espera una captura (sus pasos se detienen).
     shooting: bool,
+    /// Servidores de lenguaje y la versión de cada archivo que ya tienen.
+    lsp: lsp::Lsp,
+    lsp_revs: HashMap<PathBuf, u64>,
+    /// Información del símbolo (⌘K ⌘I) que se muestra sobre el editor.
+    hover: Option<(PaneId, String)>,
 }
 
 fn leak_font(name: &str) -> Font {
@@ -298,6 +305,9 @@ impl App {
             saved_state: String::new(),
             menu_ready: false,
             shooting: false,
+            lsp: lsp::Lsp::new(waker()),
+            lsp_revs: HashMap::new(),
+            hover: None,
         };
         app.patch_menu();
         if let Some(path) = std::env::var_os("VKTERM2_SCRIPT") {
@@ -573,6 +583,9 @@ impl App {
                 });
             }
         }
+        if press && ev.code == Code::Escape && self.hover.as_ref().is_some_and(|(p, _)| Some(*p) == focus) {
+            return Routed::Capture(vec![Message::HoverClose]);
+        }
         if let Some((p, _)) = &self.pending_paste {
             if Some(*p) == focus {
                 return Routed::Capture(match ev.code {
@@ -645,6 +658,12 @@ impl App {
     // ------------------------------------------------------------------ actualización
 
     fn update(&mut self, msg: Message) -> Task<Message> {
+        let task = self.update_inner(msg);
+        self.lsp_sync();
+        task
+    }
+
+    fn update_inner(&mut self, msg: Message) -> Task<Message> {
         // Lo antes posible: un ⌘Q justo al abrir la app iba a cerrarla sin preguntar.
         self.patch_menu();
         match msg {
@@ -723,11 +742,18 @@ impl App {
                 }
             }
             Message::EditorAction(p, a) => {
+                if self.hover.as_ref().is_some_and(|(hp, _)| *hp == p) && !matches!(a, text_editor::Action::Scroll { .. }) {
+                    self.hover = None;
+                }
                 let focus = if self.focused_pane() != Some(p) { self.model.get_mut().focus_pane(p) } else { Vec::new() };
                 if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
                     ed.perform(a);
                 }
                 self.apply(focus)
+            }
+            Message::HoverClose => {
+                self.hover = None;
+                Task::none()
             }
             Message::EditorTab(p, i) => {
                 if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
@@ -1004,6 +1030,7 @@ impl App {
                 e.take_git();
             }
         }
+        tasks.push(self.lsp_events());
         let notices: Vec<String> = std::mem::take(&mut *self.bg_notices.lock().unwrap());
         if !notices.is_empty() {
             for n in notices {
@@ -1328,7 +1355,15 @@ impl App {
             Command::Save => {
                 if let Some(p) = self.ide_editor_pane() {
                     let r = match self.views.get_mut(&p) {
-                        Some(View::Editor(ed)) => Some(ed.save()),
+                        Some(View::Editor(ed)) => {
+                            let r = ed.save();
+                            if r.is_ok() {
+                                if let Some(path) = ed.doc().map(|d| d.path.clone()) {
+                                    self.lsp.saved(&path);
+                                }
+                            }
+                            Some(r)
+                        }
                         _ => None,
                     };
                     match r {
@@ -1336,6 +1371,18 @@ impl App {
                         None => {}
                     }
                 }
+                Task::none()
+            }
+            Command::GoToDefinition | Command::ShowHover => {
+                let Some((root, path, line, col)) = self.lsp_position() else { return Task::none() };
+                let sent = if cmd == Command::GoToDefinition { self.lsp.definition(&root, &path, line, col) } else { self.lsp.hover(&root, &path, line, col) };
+                if !sent {
+                    self.note("No hay servidor de lenguaje para este archivo");
+                }
+                Task::none()
+            }
+            Command::NextProblem | Command::PrevProblem => {
+                self.goto_problem(cmd == Command::NextProblem);
                 Task::none()
             }
             Command::NewFile => {
@@ -1595,6 +1642,113 @@ impl App {
         }
     }
 
+    // ------------------------------------------------------------------ servidores de lenguaje
+
+    /// Pone al día los servidores: abre los archivos nuevos, manda los cambios y cierra lo
+    /// que ya no está abierto (y los servidores de las carpetas cerradas).
+    fn lsp_sync(&mut self) {
+        let ides: Vec<(PathBuf, PaneId)> = self.model.borrow().tabs.iter().filter_map(|t| t.ide()).map(|i| (i.folder.clone(), i.editor)).collect();
+        let mut live = HashSet::new();
+        for (root, pane) in &ides {
+            let Some(View::Editor(ed)) = self.views.get(pane) else { continue };
+            for d in &ed.docs {
+                if !self.lsp.can_open(root, &d.path) || !live.insert(d.path.clone()) {
+                    continue;
+                }
+                match self.lsp_revs.get(&d.path) {
+                    Some(&rev) if self.lsp.is_open(&d.path) => {
+                        if rev != d.rev {
+                            self.lsp.change(&d.path, &d.content.text());
+                            self.lsp_revs.insert(d.path.clone(), d.rev);
+                        }
+                    }
+                    _ => {
+                        self.lsp.open(root, &d.path, &d.content.text());
+                        self.lsp_revs.insert(d.path.clone(), d.rev);
+                    }
+                }
+            }
+        }
+        for p in self.lsp.open_paths() {
+            if !live.contains(&p) {
+                self.lsp.close(&p);
+            }
+        }
+        self.lsp_revs.retain(|p, _| live.contains(p));
+        let roots: Vec<PathBuf> = ides.into_iter().map(|(r, _)| r).collect();
+        self.lsp.retain_roots(&roots);
+    }
+
+    fn lsp_events(&mut self) -> Task<Message> {
+        let mut tasks = Vec::new();
+        for ev in self.lsp.poll() {
+            match ev {
+                lsp::Event::Note(n) => self.note(n),
+                lsp::Event::Hover(t) => self.hover = self.ide_editor_pane().map(|p| (p, t)),
+                lsp::Event::Goto(path, line, col16) => {
+                    self.hover = None;
+                    tasks.push(self.open_file(&path));
+                    self.editor_goto(&path, line, col16, None);
+                }
+            }
+        }
+        Task::batch(tasks)
+    }
+
+    /// Carpeta, archivo y posición del cursor (columna UTF-16) del editor del IDE.
+    fn lsp_position(&self) -> Option<(PathBuf, PathBuf, usize, usize)> {
+        let root = self.ide_folder()?;
+        let Some(View::Editor(ed)) = self.views.get(&self.ide_editor_pane()?) else { return None };
+        let d = ed.doc()?;
+        let pos = d.content.cursor().position;
+        let line = d.content.line(pos.line).map(|l| l.text.to_string()).unwrap_or_default();
+        Some((root, d.path.clone(), pos.line, lsp::utf16_col(&line, pos.column)))
+    }
+
+    /// Lleva el cursor del editor a una posición (columna UTF-16) del archivo activo, si es `path`.
+    fn editor_goto(&mut self, path: &Path, line: usize, col16: usize, until: Option<(usize, usize)>) {
+        use iced::widget::text_editor::{Cursor, Position};
+        let Some(p) = self.ide_editor_pane() else { return };
+        let Some(View::Editor(ed)) = self.views.get_mut(&p) else { return };
+        let Some(d) = ed.docs.get_mut(ed.active).filter(|d| d.path == path) else { return };
+        let col = |l: usize, c16: usize| d.content.line(l).map(|t| lsp::byte_col(&t.text, c16)).unwrap_or(0);
+        let start = Position { line, column: col(line, col16) };
+        let selection = until.filter(|&(l, c)| (l, c) != (line, col16)).map(|(l, c)| Position { line: l, column: col(l, c) });
+        // La selección va del ancla (`selection`) al cursor: el cursor queda al principio.
+        d.content.move_to(Cursor { position: start, selection });
+    }
+
+    /// F8 / ⇧F8: el siguiente o anterior problema del archivo, con su mensaje.
+    fn goto_problem(&mut self, forward: bool) {
+        let Some((_, path, line, col)) = self.lsp_position() else { return };
+        // Los mismos que se ven marcados: errores y avisos.
+        let diags: Vec<lsp::Diag> = self.lsp.diagnostics(&path).iter().filter(|d| d.severity <= lsp::Severity::Warning).cloned().collect();
+        if diags.is_empty() {
+            self.note("Sin problemas en este archivo");
+            return;
+        }
+        let here = (line, col);
+        let d = if forward {
+            diags.iter().find(|d| d.start > here).unwrap_or(&diags[0])
+        } else {
+            diags.iter().rev().find(|d| d.start < here).unwrap_or(&diags[diags.len() - 1])
+        }
+        .clone();
+        let i = diags.iter().position(|x| *x == d).unwrap_or(0) + 1;
+        let n = diags.len();
+        self.editor_goto(&path, d.start.0, d.start.1, None);
+        self.note(format!("{i}/{n} {}: {}", d.source, d.message.lines().next().unwrap_or("")));
+    }
+
+    fn severity_color(&self, s: lsp::Severity) -> Color {
+        let syn = &self.theme.syntax;
+        match s {
+            lsp::Severity::Error => syntax::color(syn, "gutter-error").unwrap_or(self.theme.ui.error),
+            lsp::Severity::Warning => syntax::color(syn, "gutter-warning").unwrap_or(self.theme.ui.warning),
+            _ => syntax::color(syn, "gutter-info").unwrap_or(self.theme.ui.focus),
+        }
+    }
+
     fn open_file(&mut self, path: &Path) -> Task<Message> {
         let Some(p) = self.ide_editor_pane() else { return Task::none() };
         let mut err = None;
@@ -1814,6 +1968,7 @@ impl App {
         let body: Element<'a, Message> = match ed.doc() {
             Some(d) => {
                 const TOP: f32 = 6.0;
+                const LEFT: f32 = 8.0;
                 let syn = &self.theme.syntax;
                 let line_no = syntax::color(syn, "line-number").unwrap_or(ui.description);
                 let current_no = syntax::color(syn, "current-line-number").unwrap_or(ui.editor_fg);
@@ -1825,10 +1980,33 @@ impl App {
                     .font(self.font)
                     .size(self.font_size)
                     .height(Length::Fill)
-                    .padding(Padding { top: TOP, right: 8.0, bottom: 6.0, left: 8.0 })
+                    .padding(Padding { top: TOP, right: 8.0, bottom: 6.0, left: LEFT })
                     .style(move |_, _| text_editor::Style { background: ui.editor_bg.into(), border: Border::default(), placeholder: ui.description, value: ui.editor_fg, selection: ui.selection_bg });
-                let numbers = gutter::Gutter::new(&d.content, self.font, self.font_size, self.cell().0, TOP, line_no, current_no, ui.editor_bg);
-                row![numbers, editor].into()
+                // Problemas del servidor de lenguaje: marca en el margen y subrayado.
+                let diags = self.lsp.diagnostics(&d.path);
+                let mut marks: Vec<(usize, Color)> = Vec::new();
+                let mut spans = Vec::new();
+                let byte = |l: usize, c16: usize| d.content.line(l).map(|t| lsp::byte_col(&t.text, c16)).unwrap_or(0);
+                for g in diags.iter().filter(|g| g.severity <= lsp::Severity::Warning) {
+                    let color = self.severity_color(g.severity);
+                    if !marks.iter().any(|(l, _)| *l == g.start.0) {
+                        marks.push((g.start.0, color));
+                    }
+                    spans.push(((g.start.0, byte(g.start.0, g.start.1)), (g.end.0, byte(g.end.0, g.end.1)), color));
+                }
+                // Los errores, por encima de los avisos.
+                spans.sort_by_key(|s| s.2 == self.severity_color(lsp::Severity::Error));
+                let numbers = gutter::Gutter::new(&d.content, self.font, self.font_size, self.cell().0, TOP, line_no, current_no, ui.editor_bg).marks(marks);
+                let mut layers = stack![editor, gutter::Squiggles::new(&d.content, spans, LEFT, TOP)];
+                if let Some((_, h)) = self.hover.as_ref().filter(|(hp, _)| *hp == p) {
+                    let shown: String = h.lines().take(14).collect::<Vec<_>>().join("\n");
+                    let card = container(text(shown).size(self.font_size - 1.0).font(self.font).color(ui.quick_fg))
+                        .padding([6, 10])
+                        .max_width(720)
+                        .style(move |_| container::Style { background: Some(ui.quick_bg.into()), border: Border { color: ui.border, width: 1.0, radius: 4.0.into() }, ..Default::default() });
+                    layers = layers.push(container(card).align_bottom(Length::Fill).align_right(Length::Fill).padding(12));
+                }
+                row![numbers, layers].into()
             }
             None => container(
                 column![
@@ -1896,6 +2074,27 @@ impl App {
                 if conflicts > 0 {
                     left = left.push(text(format!("⚠ {conflicts} conflicto(s)")).size(11).color(ui.warning));
                 }
+            }
+        }
+        if let Some(ide) = m.tab().and_then(|t| t.ide()) {
+            if let Some(View::Editor(ed)) = self.views.get(&ide.editor) {
+                if let Some(d) = ed.doc() {
+                    let diags = self.lsp.diagnostics(&d.path);
+                    let errors = diags.iter().filter(|g| g.severity == lsp::Severity::Error).count();
+                    let warnings = diags.iter().filter(|g| g.severity == lsp::Severity::Warning).count();
+                    if errors + warnings > 0 {
+                        left = left.push(text(format!("⊗ {errors}  ⚠ {warnings}")).size(11).color(ui.status_fg).wrapping(iced::widget::text::Wrapping::None));
+                    }
+                    // El problema de la línea del cursor, como en Micro.
+                    let line = d.content.cursor().position.line;
+                    if let Some(g) = diags.iter().filter(|g| g.start.0 <= line && line <= g.end.0 && g.severity <= lsp::Severity::Warning).min_by_key(|g| g.severity) {
+                        let msg: String = g.message.lines().next().unwrap_or("").chars().take(140).collect();
+                        left = left.push(text(msg).size(11).color(self.severity_color(g.severity)).wrapping(iced::widget::text::Wrapping::None));
+                    }
+                }
+            }
+            if let Some(st) = self.lsp.status(&ide.folder) {
+                left = left.push(text(st).size(11).color(ui.status_fg).wrapping(iced::widget::text::Wrapping::None));
             }
         }
         if m.pending_sequence() {
@@ -2020,6 +2219,10 @@ fn all_commands() -> Vec<Command> {
         Command::GitCommit,
         Command::GitPush,
         Command::GitPull,
+        Command::GoToDefinition,
+        Command::ShowHover,
+        Command::NextProblem,
+        Command::PrevProblem,
         Command::NewFile,
         Command::Save,
         Command::Undo,

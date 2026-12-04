@@ -113,6 +113,7 @@ pub fn key(spec: &str) -> Option<KeyEvent> {
         "end" => Some(Code::End),
         "pageup" => Some(Code::PageUp),
         "pagedown" => Some(Code::PageDown),
+        f if f.len() > 1 && f.starts_with('f') => f[1..].parse().ok().filter(|n| (1..=35).contains(n)).map(Code::F),
         _ => None,
     };
     if let Some(code) = named {

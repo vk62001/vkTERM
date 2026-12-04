@@ -97,6 +97,13 @@ pub enum Command {
     GitCommit,
     GitPush,
     GitPull,
+    /// F12: ir a la definición (servidor de lenguaje).
+    GoToDefinition,
+    /// ⌘K ⌘I: información del símbolo bajo el cursor.
+    ShowHover,
+    /// F8 / ⇧F8: siguiente o anterior error o aviso del archivo.
+    NextProblem,
+    PrevProblem,
     Quit,
 }
 
@@ -158,6 +165,10 @@ impl Command {
             GitCommit => "Git: confirmar (commit)…".into(),
             GitPush => "Git: subir (push)".into(),
             GitPull => "Git: bajar (pull)".into(),
+            GoToDefinition => "Lenguaje: ir a la definición".into(),
+            ShowHover => "Lenguaje: información del símbolo".into(),
+            NextProblem => "Lenguaje: siguiente problema".into(),
+            PrevProblem => "Lenguaje: problema anterior".into(),
             Quit => "Salir".into(),
         }
     }

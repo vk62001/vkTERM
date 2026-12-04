@@ -53,6 +53,7 @@ impl Chord {
                 Code::PageUp => "RePág",
                 Code::PageDown => "AvPág",
                 Code::Enter => "↩",
+                Code::F(n) => return format!("{s}F{n}"),
                 _ => "?",
             }),
         }
@@ -133,6 +134,9 @@ impl Keymap {
         add(ch(m, 'j'), Command::ToggleShell, When::Ide);
         add(ch(m | Mods::ALT, 'b'), Command::ToggleAgents, When::Ide);
         add(ch(m, 'q'), Command::Quit, When::Always);
+        add(code(Mods::NONE, Code::F(12)), Command::GoToDefinition, When::Ide);
+        add(code(Mods::NONE, Code::F(8)), Command::NextProblem, When::Ide);
+        add(code(Mods::SHIFT, Code::F(8)), Command::PrevProblem, When::Ide);
         add(code(Mods::SHIFT, Code::PageUp), Command::ScrollPageUp, When::Always);
         add(code(Mods::SHIFT, Code::PageDown), Command::ScrollPageDown, When::Always);
         add(code(m, Code::Home), Command::ScrollTop, When::Always);
@@ -146,6 +150,7 @@ impl Keymap {
         seq(ch(m, 'l'), Command::PickFont);
         seq(ch(m, 's'), Command::ShowShortcuts);
         seq(ch(m, 'k'), Command::ClearScreen);
+        seq(ch(m, 'i'), Command::ShowHover);
         Keymap { bindings: b, action_mods: m }
     }
 

@@ -19,6 +19,8 @@ pub struct Doc {
     undo: Vec<String>,
     redo: Vec<String>,
     last_edit: Option<Instant>,
+    /// Sube con cada cambio del texto (el servidor de lenguaje recibe la versión nueva).
+    pub rev: u64,
 }
 
 impl Doc {
@@ -68,7 +70,7 @@ impl Editor {
         }
         let bytes = std::fs::read(path).map_err(|e| format!("No se puede leer {}: {e}", path.display()))?;
         let text = String::from_utf8(bytes).map_err(|_| format!("{} no es texto UTF-8", path.display()))?;
-        self.docs.push(Doc { path: path.to_path_buf(), content: Content::with_text(&text), dirty: false, saved: text, undo: Vec::new(), redo: Vec::new(), last_edit: None });
+        self.docs.push(Doc { path: path.to_path_buf(), content: Content::with_text(&text), dirty: false, saved: text, undo: Vec::new(), redo: Vec::new(), last_edit: None, rev: 0 });
         self.active = self.docs.len() - 1;
         Ok(())
     }
@@ -83,7 +85,7 @@ impl Editor {
             }
             n += 1;
         };
-        self.docs.push(Doc { path, content: Content::new(), dirty: true, saved: String::from("\u{0}"), undo: Vec::new(), redo: Vec::new(), last_edit: None });
+        self.docs.push(Doc { path, content: Content::new(), dirty: true, saved: String::from("\u{0}"), undo: Vec::new(), redo: Vec::new(), last_edit: None, rev: 0 });
         self.active = self.docs.len() - 1;
     }
 
@@ -101,6 +103,7 @@ impl Editor {
             d.last_edit = Some(now);
             d.redo.clear();
             d.content.perform(action);
+            d.rev += 1;
             d.dirty = d.content.text() != d.saved;
         } else {
             d.last_edit = None;
@@ -112,6 +115,7 @@ impl Editor {
         let cursor = d.content.cursor();
         d.content = Content::with_text(&text);
         d.content.move_to(cursor);
+        d.rev += 1;
         d.dirty = d.content.text() != d.saved;
         d.last_edit = None;
     }

@@ -1,6 +1,7 @@
 //! Margen de números de línea del editor. El `text_editor` de iced no lo tiene: se dibuja
 //! al lado y, al dibujar, lee del editor interno dónde quedó cada línea (desplazamiento y
-//! líneas partidas incluidos), así nunca se desfasa del texto.
+//! líneas partidas incluidos), así nunca se desfasa del texto. Lo mismo para los
+//! subrayados de los errores y avisos del servidor de lenguaje ([`Squiggles`]).
 
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
@@ -23,12 +24,19 @@ pub struct Gutter<'a> {
     color: Color,
     current: Color,
     background: Color,
+    /// Líneas con problemas y su color (el del más grave).
+    marks: Vec<(usize, Color)>,
 }
 
 impl<'a> Gutter<'a> {
     #[allow(clippy::too_many_arguments)]
     pub fn new(content: &'a Content, font: Font, size: f32, cw: f32, top: f32, color: Color, current: Color, background: Color) -> Self {
-        Gutter { content, font, size, cw, top, color, current, background }
+        Gutter { content, font, size, cw, top, color, current, background, marks: Vec::new() }
+    }
+
+    pub fn marks(mut self, marks: Vec<(usize, Color)>) -> Self {
+        self.marks = marks;
+        self
     }
 
     fn digits(&self) -> usize {
@@ -67,6 +75,9 @@ impl<'a> Widget<Message, iced::Theme, iced::Renderer> for Gutter<'a> {
             if y > bounds.y + bounds.height {
                 break;
             }
+            if let Some((_, c)) = self.marks.iter().find(|(l, _)| *l == line) {
+                renderer.fill_quad(renderer::Quad { bounds: Rectangle { x: bounds.x + 2.0, y, width: 3.0, height }, ..Default::default() }, *c);
+            }
             let label = format!("{:>digits$} ", line + 1);
             let t = Text {
                 content: label,
@@ -87,5 +98,91 @@ impl<'a> Widget<Message, iced::Theme, iced::Renderer> for Gutter<'a> {
 impl<'a> From<Gutter<'a>> for Element<'a, Message> {
     fn from(g: Gutter<'a>) -> Self {
         Element::new(g)
+    }
+}
+
+/// Subrayado ondulado de los problemas, encima del editor (no recibe el ratón).
+pub struct Squiggles<'a> {
+    content: &'a Content,
+    /// Inicio y fin (línea, byte) y color.
+    spans: Vec<((usize, usize), (usize, usize), Color)>,
+    /// El relleno del editor: dónde empieza el texto.
+    left: f32,
+    top: f32,
+}
+
+impl<'a> Squiggles<'a> {
+    pub fn new(content: &'a Content, spans: Vec<((usize, usize), (usize, usize), Color)>, left: f32, top: f32) -> Self {
+        Squiggles { content, spans, left, top }
+    }
+}
+
+impl<'a> Widget<Message, iced::Theme, iced::Renderer> for Squiggles<'a> {
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fill, Length::Fill)
+    }
+
+    fn layout(&mut self, _tree: &mut Tree, _renderer: &iced::Renderer, limits: &layout::Limits) -> layout::Node {
+        layout::Node::new(limits.max())
+    }
+
+    fn draw(&self, _tree: &Tree, renderer: &mut iced::Renderer, _theme: &iced::Theme, _style: &renderer::Style, layout: Layout<'_>, _cursor: mouse::Cursor, _viewport: &Rectangle) {
+        use iced::advanced::Renderer as _;
+        if self.spans.is_empty() {
+            return;
+        }
+        let bounds = layout.bounds();
+        let mut lines: Vec<(f32, f32, f32, Color)> = Vec::new();
+        self.content.with_editor(|e| {
+            for run in e.buffer().layout_runs() {
+                for &((sl, sb), (el, eb), color) in &self.spans {
+                    if run.line_i < sl || run.line_i > el {
+                        continue;
+                    }
+                    let from = if run.line_i == sl { sb } else { 0 };
+                    let to = if run.line_i == el { eb } else { usize::MAX };
+                    let mut x0 = f32::MAX;
+                    let mut x1 = f32::MIN;
+                    for g in run.glyphs {
+                        // Un problema sin anchura subraya el carácter donde está.
+                        let hit = if from == to { g.start <= from && from < g.end.max(g.start + 1) } else { g.end > from && g.start < to };
+                        if hit {
+                            x0 = x0.min(g.x);
+                            x1 = x1.max(g.x + g.w);
+                        }
+                    }
+                    if x0 > x1 && from == to && run.glyphs.last().is_none_or(|g| g.end <= from) {
+                        // Al final de la línea: una marca corta detrás del último carácter.
+                        let x = run.line_w;
+                        x0 = x;
+                        x1 = x + 6.0;
+                    }
+                    if x0 <= x1 {
+                        lines.push((x0, x1, run.line_top + run.line_height - 2.0, color));
+                    }
+                }
+            }
+        });
+        for (x0, x1, y, color) in lines {
+            let (x0, x1, y) = (bounds.x + self.left + x0, bounds.x + self.left + x1, bounds.y + self.top + y);
+            if y > bounds.y + bounds.height {
+                continue;
+            }
+            // Onda de 4 px: tramos de 2 px arriba y abajo.
+            let mut x = x0;
+            let mut up = false;
+            while x < x1 {
+                let w = (x1 - x).min(2.0);
+                renderer.fill_quad(renderer::Quad { bounds: Rectangle { x, y: if up { y - 1.0 } else { y }, width: w, height: 1.0 }, ..Default::default() }, color);
+                x += 2.0;
+                up = !up;
+            }
+        }
+    }
+}
+
+impl<'a> From<Squiggles<'a>> for Element<'a, Message> {
+    fn from(s: Squiggles<'a>) -> Self {
+        Element::new(s)
     }
 }
