@@ -127,6 +127,13 @@ impl Keymap {
         add(ch(m, '-'), Command::FontSmaller, When::Always);
         add(ch(m, '0'), Command::FontReset, When::Always);
         add(ch(m, 'f'), Command::Find, When::Always);
+        // Siguiente / anterior coincidencia: ⌘G ⌘⇧G en macOS; F3 ⇧F3 en los demás (Ctrl+⇧+G es Git).
+        if macos {
+            add(ch(m, 'g'), Command::FindNext, When::Always);
+            add(ch(m | Mods::SHIFT, 'g'), Command::FindPrev, When::Always);
+        }
+        add(code(Mods::NONE, Code::F(3)), Command::FindNext, When::Always);
+        add(code(Mods::SHIFT, Code::F(3)), Command::FindPrev, When::Always);
         add(ch(m | Mods::SHIFT, 'p'), Command::CommandPalette, When::Always);
         add(ch(m | Mods::SHIFT, 'f'), Command::SearchFiles, When::Ide);
         add(ch(Mods::CTRL | Mods::SHIFT, 'g'), Command::GitChanges, When::Ide);

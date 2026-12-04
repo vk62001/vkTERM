@@ -283,3 +283,92 @@ impl<'a> From<Carets<'a>> for Element<'a, Message> {
         Element::new(c)
     }
 }
+
+/// Guías de sangría: una raya fina en cada nivel (cuatro columnas o un tabulador). Las
+/// líneas vacías toman la sangría menor de las de alrededor, así las guías no se cortan.
+pub struct Guides<'a> {
+    content: &'a Content,
+    left: f32,
+    top: f32,
+    cw: f32,
+    color: Color,
+}
+
+impl<'a> Guides<'a> {
+    pub fn new(content: &'a Content, left: f32, top: f32, cw: f32, color: Color) -> Self {
+        Guides { content, left, top, cw, color }
+    }
+}
+
+/// Columnas de sangría de una línea (un tabulador son cuatro); `None` si está en blanco.
+pub fn indent_of(line: &str) -> Option<usize> {
+    if line.trim().is_empty() {
+        return None;
+    }
+    Some(line.chars().take_while(|c| *c == ' ' || *c == '\t').map(|c| if c == '\t' { 4 } else { 1 }).sum())
+}
+
+impl<'a> Widget<Message, iced::Theme, iced::Renderer> for Guides<'a> {
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fill, Length::Fill)
+    }
+
+    fn layout(&mut self, _tree: &mut Tree, _renderer: &iced::Renderer, limits: &layout::Limits) -> layout::Node {
+        layout::Node::new(limits.max())
+    }
+
+    fn draw(&self, _tree: &Tree, renderer: &mut iced::Renderer, _theme: &iced::Theme, _style: &renderer::Style, layout: Layout<'_>, _cursor: mouse::Cursor, _viewport: &Rectangle) {
+        use iced::advanced::Renderer as _;
+        let bounds = layout.bounds();
+        let count = self.content.line_count();
+        let near = |from: usize, up: bool| {
+            let mut i = from;
+            for _ in 0..200 {
+                if (up && i == 0) || (!up && i + 1 >= count) {
+                    return 0;
+                }
+                i = if up { i - 1 } else { i + 1 };
+                if let Some(n) = self.content.line(i).and_then(|l| indent_of(&l.text)) {
+                    return n;
+                }
+            }
+            0
+        };
+        let mut rows = Vec::new();
+        self.content.with_editor(|e| {
+            for run in e.buffer().layout_runs() {
+                if run.glyphs.first().is_none_or(|g| g.start == 0) && rows.last().is_none_or(|&(l, _, _, _)| l != run.line_i) {
+                    rows.push((run.line_i, run.line_top, run.line_height, indent_of(run.text)));
+                }
+            }
+        });
+        for (line, top, height, indent) in rows {
+            let indent = indent.unwrap_or_else(|| near(line, true).min(near(line, false)));
+            let y = bounds.y + self.top + top;
+            if y > bounds.y + bounds.height {
+                break;
+            }
+            for col in (0..indent).step_by(4) {
+                let x = bounds.x + self.left + col as f32 * self.cw;
+                renderer.fill_quad(renderer::Quad { bounds: Rectangle { x: x.round(), y, width: 1.0, height }, ..Default::default() }, self.color);
+            }
+        }
+    }
+}
+
+impl<'a> From<Guides<'a>> for Element<'a, Message> {
+    fn from(g: Guides<'a>) -> Self {
+        Element::new(g)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn sangria() {
+        assert_eq!(super::indent_of("        x"), Some(8));
+        assert_eq!(super::indent_of("\tx"), Some(4));
+        assert_eq!(super::indent_of("   "), None);
+        assert_eq!(super::indent_of("x"), Some(0));
+    }
+}

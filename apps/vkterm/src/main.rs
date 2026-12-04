@@ -198,6 +198,8 @@ pub struct App {
     palette: Option<Palette>,
     dialog: Option<Dialog>,
     find: Option<FindBar>,
+    /// Lo último que se buscó con ⌘F (⌘G lo vuelve a buscar con la barra cerrada).
+    last_find: String,
     menu: Option<actions::Menu>,
     prompt: Option<actions::Prompt>,
     cursor_pos: Cell<Point>,
@@ -330,6 +332,7 @@ impl App {
             dialog: None,
             find: None,
             menu: None,
+            last_find: String::new(),
             prompt: None,
             cursor_pos: Cell::new(Point::ORIGIN),
             window_size: Cell::new(iced::Size::new(1280.0, 800.0)),
@@ -1098,6 +1101,9 @@ impl App {
             }
             Message::FindClose => {
                 if let Some(f) = self.find.take() {
+                    if !f.query.is_empty() {
+                        self.last_find = f.query.clone();
+                    }
                     self.with_term(f.pane, |t| {
                         t.with_engine(|e| e.find_clear());
                         t.touch();
@@ -1620,6 +1626,23 @@ impl App {
                 };
                 let _ = id;
                 Task::batch([self.find_update(0), self.refocus()])
+            }
+            Command::FindNext | Command::FindPrev => {
+                let step = if cmd == Command::FindNext { 1 } else { -1 };
+                let open = self.find.as_ref().is_some_and(|f| Some(f.pane) == self.focused_pane() && !f.query.is_empty());
+                if open {
+                    return self.find_update(step);
+                }
+                let task = self.run(Command::Find);
+                // Se abre con la selección; si no hay, con lo último que se buscó.
+                let mut first = Task::none();
+                if let Some(f) = self.find.as_mut().filter(|f| f.query.is_empty()) {
+                    f.query = self.last_find.clone();
+                    first = self.find_update(0);
+                }
+                // Al abrir, find_update(0) ya va a la primera: hacia atrás hay que retroceder.
+                let back = if step < 0 { self.find_update(-1) } else { Task::none() };
+                Task::batch([task, first, back])
             }
             Command::CommandPalette | Command::ShowShortcuts => {
                 let ide = self.model.borrow().tab().is_some_and(|t| t.ide().is_some());
@@ -2568,7 +2591,8 @@ impl App {
                 // Los errores, por encima de los avisos.
                 spans.sort_by_key(|s| s.2 == self.severity_color(lsp::Severity::Error));
                 let numbers = gutter::Gutter::new(&d.content, self.font, self.font_size, self.cell().0, TOP, line_no, current_no, ui.editor_bg).marks(marks);
-                let mut layers = stack![editor, gutter::Squiggles::new(&d.content, spans, LEFT, TOP).origin(&ed.origin)];
+                let guide = Color { a: 0.18, ..line_no };
+                let mut layers = stack![editor, gutter::Guides::new(&d.content, LEFT, TOP, self.cell().0, guide), gutter::Squiggles::new(&d.content, spans, LEFT, TOP).origin(&ed.origin)];
                 if !d.extra.is_empty() {
                     let sel = Color { a: 0.55, ..ui.selection_bg };
                     layers = layers.push(gutter::Carets::new(&d.content, &d.extra, LEFT, TOP, ui.editor_fg, sel));
@@ -2823,6 +2847,8 @@ fn all_commands() -> Vec<Command> {
         Command::GoToSymbol,
         Command::EditorGotoLine,
         Command::EditorReplace,
+        Command::FindNext,
+        Command::FindPrev,
         Command::ToggleAutosave,
         Command::EditorAddNextOccurrence,
         Command::EditorSelectAllOccurrences,

@@ -123,6 +123,9 @@ pub enum Command {
     EditorNextTab,
     /// ⌥⌘F: reemplazar en el archivo.
     EditorReplace,
+    /// ⌘G / ⌘⇧G: siguiente o anterior coincidencia de la búsqueda (la abre con la última).
+    FindNext,
+    FindPrev,
     /// ⌘D: un cursor más en la siguiente aparición de la selección.
     EditorAddNextOccurrence,
     /// ⌘⇧L: un cursor en cada aparición.
@@ -238,6 +241,8 @@ impl Command {
             EditorPrevTab => "Editor: pestaña anterior".into(),
             EditorNextTab => "Editor: pestaña siguiente".into(),
             EditorReplace => "Editor: reemplazar en el archivo…".into(),
+            FindNext => "Buscar: siguiente coincidencia".into(),
+            FindPrev => "Buscar: coincidencia anterior".into(),
             EditorAddNextOccurrence => "Editor: añadir la siguiente aparición (multicursor)".into(),
             EditorSelectAllOccurrences => "Editor: seleccionar todas las apariciones".into(),
             EditorSingleCursor => "Editor: un solo cursor".into(),
