@@ -127,6 +127,8 @@ pub enum Command {
     EditorSplitRight,
     EditorSplitDown,
     EditorUnsplit,
+    /// ⌘.: el menú del clic derecho del explorador, con el teclado.
+    ExplorerMenu,
     /// Reemplazar en todos los archivos de la carpeta (pregunta antes).
     ReplaceInFiles,
     /// ⌘G / ⌘⇧G: siguiente o anterior coincidencia de la búsqueda (la abre con la última).
@@ -252,6 +254,7 @@ impl Command {
             EditorSplitDown => "Editor: dividir hacia abajo".into(),
             EditorUnsplit => "Editor: quitar la división".into(),
             ReplaceInFiles => "Buscar: reemplazar en los archivos…".into(),
+            ExplorerMenu => "Explorador: menú de lo seleccionado".into(),
             FindPrev => "Buscar: coincidencia anterior".into(),
             EditorAddNextOccurrence => "Editor: añadir la siguiente aparición (multicursor)".into(),
             EditorSelectAllOccurrences => "Editor: seleccionar todas las apariciones".into(),

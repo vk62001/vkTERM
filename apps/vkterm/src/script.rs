@@ -155,6 +155,9 @@ pub fn key(spec: &str) -> Option<KeyEvent> {
         '=' => Code::Equal,
         '[' => Code::BracketLeft,
         ']' => Code::BracketRight,
+        '.' => Code::Period,
+        ',' => Code::Comma,
+        '/' => Code::Slash,
         _ => return None,
     };
     Some(KeyEvent::us(code, mods))

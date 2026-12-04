@@ -106,6 +106,9 @@ impl Keymap {
             add(ch(m, c), Command::SelectTab(n), When::Terminal);
             add(ch(m, c), if n <= 5 { Command::FocusZone(n) } else { Command::SelectTab(n) }, When::Ide);
         }
+        // En el IDE, ⌃Tab ⌃⇧Tab son las pestañas del editor (como en la 0.6); van antes.
+        add(code(Mods::CTRL, Code::Tab), Command::EditorNextTab, When::Ide);
+        add(code(Mods::CTRL | Mods::SHIFT, Code::Tab), Command::EditorPrevTab, When::Ide);
         add(code(Mods::CTRL, Code::Tab), Command::NextTab, When::Always);
         add(code(Mods::CTRL | Mods::SHIFT, Code::Tab), Command::PrevTab, When::Always);
         add(ch(m | Mods::SHIFT, ']'), Command::NextTab, When::Always);
@@ -137,6 +140,7 @@ impl Keymap {
         add(ch(m | Mods::SHIFT, 'p'), Command::CommandPalette, When::Always);
         add(ch(m | Mods::SHIFT, 'f'), Command::SearchFiles, When::Ide);
         add(ch(m | Mods::SHIFT, 'h'), Command::ReplaceInFiles, When::Ide);
+        add(ch(m, '.'), Command::ExplorerMenu, When::Ide);
         add(ch(Mods::CTRL | Mods::SHIFT, 'g'), Command::GitChanges, When::Ide);
         add(ch(m | Mods::SHIFT, 'e'), Command::ShowExplorer, When::Ide);
         add(ch(m, 'p'), Command::QuickOpen, When::Ide);

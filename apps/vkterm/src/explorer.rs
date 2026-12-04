@@ -34,7 +34,21 @@ pub struct GitInfo {
     pub dirty: bool,
 }
 
+/// Lo que pide una tecla en el explorador.
+#[derive(Debug, PartialEq)]
+pub enum KeyOutcome {
+    Nothing,
+    /// Enter: abrir el archivo y pasar al editor.
+    Open(PathBuf),
+    /// Espacio: abrirlo sin quitar el foco del explorador.
+    Peek(PathBuf),
+    /// ⇧F10: el menú del clic derecho de la entrada.
+    Menu(PathBuf),
+}
+
 pub struct Explorer {
+    /// Mostrar `.git`, `.DS_Store` y compañía (⌃H).
+    pub show_hidden: bool,
     pub root: PathBuf,
     pub expanded: BTreeSet<PathBuf>,
     pub selected: Option<PathBuf>,
@@ -47,13 +61,13 @@ pub struct Explorer {
     pub scm: crate::scm_view::ScmState,
 }
 
-fn list(dir: &Path) -> Vec<Entry> {
+fn list(dir: &Path, hidden: bool) -> Vec<Entry> {
     let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
     let mut v: Vec<Entry> = rd
         .filter_map(|e| e.ok())
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
-            if name == ".git" || name == ".DS_Store" {
+            if !hidden && matches!(name.as_str(), ".git" | ".DS_Store" | ".svn" | ".hg" | "CVS" | "Thumbs.db") {
                 return None;
             }
             let path = e.path();
@@ -68,6 +82,7 @@ fn list(dir: &Path) -> Vec<Entry> {
 impl Explorer {
     pub fn new(root: PathBuf) -> Explorer {
         let mut e = Explorer {
+            show_hidden: false,
             expanded: BTreeSet::from([root.clone()]),
             root,
             selected: None,
@@ -88,7 +103,7 @@ impl Explorer {
         let dirs: Vec<PathBuf> = self.expanded.iter().cloned().collect();
         for d in dirs {
             if d.is_dir() {
-                self.cache.insert(d.clone(), list(&d));
+                self.cache.insert(d.clone(), list(&d, self.show_hidden));
             } else {
                 self.expanded.remove(&d);
             }
@@ -118,25 +133,48 @@ impl Explorer {
             self.expanded.retain(|p| !p.starts_with(dir));
         } else {
             self.expanded.insert(dir.to_path_buf());
-            self.cache.insert(dir.to_path_buf(), list(dir));
+            self.cache.insert(dir.to_path_buf(), list(dir, self.show_hidden));
         }
     }
 
-    /// Mueve la selección con el teclado. Devuelve un archivo si hay que abrirlo.
-    pub fn key(&mut self, code: vkterm_term::key::Code) -> Option<PathBuf> {
-        use vkterm_term::key::Code;
+    /// Las teclas del explorador (las de la 0.6): flechas, Inicio/Fin, Re Pág/Av Pág, Enter,
+    /// Espacio, una letra salta a la siguiente entrada que empieza por ella, ⌃H muestra u
+    /// oculta `.git` y demás, ⇧F10 abre el menú.
+    pub fn key(&mut self, ev: &vkterm_term::key::KeyEvent) -> KeyOutcome {
+        use vkterm_term::key::{Code, Mods};
+        let mods = ev.mods.minus(Mods::LOCKS);
+        let letter = ev.unshifted.or(ev.code.base_layout_char()).map(|c| c.to_ascii_lowercase());
+        if mods == Mods::CTRL && letter == Some('h') {
+            self.show_hidden = !self.show_hidden;
+            self.refresh();
+            return KeyOutcome::Nothing;
+        }
         let rows: Vec<(usize, Entry)> = self.rows().into_iter().map(|(d, e)| (d, e.clone())).collect();
         if rows.is_empty() {
-            return None;
+            return KeyOutcome::Nothing;
         }
         let i = self.selected.as_ref().and_then(|s| rows.iter().position(|(_, e)| &e.path == s));
-        match code {
-            Code::ArrowDown => self.selected = Some(rows[i.map_or(0, |i| (i + 1).min(rows.len() - 1))].1.path.clone()),
-            Code::ArrowUp => self.selected = Some(rows[i.map_or(0, |i| i.saturating_sub(1))].1.path.clone()),
+        let last = rows.len() - 1;
+        let go = |k: usize| Some(rows[k.min(last)].1.path.clone());
+        const PAGE: usize = 15;
+        match ev.code {
+            Code::ArrowDown => self.selected = go(i.map_or(0, |i| i + 1)),
+            Code::ArrowUp => self.selected = go(i.map_or(0, |i| i.saturating_sub(1))),
+            Code::Home => self.selected = go(0),
+            Code::End => self.selected = go(last),
+            Code::PageDown => self.selected = go(i.map_or(0, |i| i + PAGE)),
+            Code::PageUp => self.selected = go(i.map_or(0, |i| i.saturating_sub(PAGE))),
             Code::ArrowRight => {
-                if let Some(e) = i.map(|i| &rows[i].1).filter(|e| e.dir && !self.expanded.contains(&e.path)) {
+                if let Some(e) = i.map(|i| &rows[i].1).filter(|e| e.dir) {
                     let p = e.path.clone();
-                    self.toggle(&p);
+                    if self.expanded.contains(&p) {
+                        // Ya desplegada: al primer hijo.
+                        if let Some((_, child)) = rows.get(i.unwrap() + 1).filter(|(_, c)| c.path.parent() == Some(&p)) {
+                            self.selected = Some(child.path.clone());
+                        }
+                    } else {
+                        self.toggle(&p);
+                    }
                 }
             }
             Code::ArrowLeft => {
@@ -155,14 +193,36 @@ impl Explorer {
                     let e = rows[i].1.clone();
                     if e.dir {
                         self.toggle(&e.path);
+                    } else if ev.code == Code::Space {
+                        return KeyOutcome::Peek(e.path);
                     } else {
-                        return Some(e.path);
+                        return KeyOutcome::Open(e.path);
+                    }
+                }
+            }
+            Code::F(10) if mods == Mods::SHIFT => {
+                return KeyOutcome::Menu(self.selected.clone().unwrap_or_else(|| self.root.clone()));
+            }
+            _ if mods.is_empty() || mods == Mods::SHIFT => {
+                // Una letra: la siguiente entrada (después de la seleccionada) que empieza por ella.
+                if let Some(c) = ev.printable_text().and_then(|t| t.chars().next()).filter(|c| c.is_alphanumeric() || *c == '.' || *c == '_') {
+                    let c = c.to_lowercase().next().unwrap_or(c);
+                    let start = i.map_or(0, |i| i + 1);
+                    let hit = (0..rows.len()).map(|k| (start + k) % rows.len()).find(|&k| rows[k].1.name.to_lowercase().starts_with(c));
+                    if let Some(k) = hit {
+                        self.selected = go(k);
                     }
                 }
             }
             _ => {}
         }
-        None
+        KeyOutcome::Nothing
+    }
+
+    /// Fila de la entrada seleccionada (para colocar el menú debajo de ella).
+    pub fn selected_row(&self) -> Option<usize> {
+        let s = self.selected.as_ref()?;
+        self.rows().iter().position(|(_, e)| &e.path == s)
     }
 
     /// Estado de git de una entrada (las carpetas heredan el de su contenido).
@@ -294,7 +354,25 @@ mod tests {
         e.toggle(&root.join("src"));
         assert_eq!(e.rows().len(), 3);
         e.selected = Some(root.join("src/main.rs"));
-        assert_eq!(e.key(vkterm_term::key::Code::Enter), Some(root.join("src/main.rs")));
+        use vkterm_term::key::{Code, KeyEvent, Mods};
+        let k = |c: Code, m: Mods| KeyEvent::us(c, m);
+        assert_eq!(e.key(&KeyEvent::named(Code::Enter, Mods::NONE)), KeyOutcome::Open(root.join("src/main.rs")));
+        assert_eq!(e.key(&k(Code::Space, Mods::NONE)), KeyOutcome::Peek(root.join("src/main.rs")));
+        assert_eq!(e.key(&KeyEvent::named(Code::F(10), Mods::SHIFT)), KeyOutcome::Menu(root.join("src/main.rs")));
+        e.key(&k(Code::Key('r'), Mods::NONE));
+        assert_eq!(e.selected.as_deref(), Some(root.join("README.md").as_path()), "una letra salta");
+        e.key(&KeyEvent::named(Code::Home, Mods::NONE));
+        assert_eq!(e.selected.as_deref(), Some(root.join("src").as_path()));
+        e.key(&KeyEvent::named(Code::ArrowRight, Mods::NONE));
+        assert_eq!(e.selected.as_deref(), Some(root.join("src/main.rs").as_path()), "→ en una carpeta abierta baja al primer hijo");
+        e.key(&KeyEvent::named(Code::End, Mods::NONE));
+        assert_eq!(e.selected.as_deref(), Some(root.join("README.md").as_path()));
+        if ok {
+            assert!(!e.rows().iter().any(|(_, x)| x.name == ".git"));
+            e.key(&k(Code::Key('h'), Mods::CTRL));
+            assert!(e.rows().iter().any(|(_, x)| x.name == ".git"), "⌃H muestra .git");
+            e.key(&k(Code::Key('h'), Mods::CTRL));
+        }
         if ok {
             let info = git_status(&root);
             assert_eq!(info.files.get(&root.join("README.md")), Some(&Git::Untracked), "{info:?}");

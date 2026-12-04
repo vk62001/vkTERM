@@ -26,6 +26,8 @@ pub enum MenuAction {
     CopyRelative(PathBuf),
     Reveal(PathBuf),
     TerminalHere(PathBuf),
+    /// Mostrar u ocultar `.git` y demás en el explorador del IDE.
+    ToggleHidden,
 }
 
 pub struct Menu {
@@ -100,11 +102,13 @@ impl App {
             ("Carpeta nueva…".into(), MenuAction::NewFolder(dir.clone())),
             ("Renombrar…".into(), MenuAction::Rename(path.clone())),
             ("Mover a la Papelera".into(), MenuAction::Trash(path.clone())),
-            ("Copiar\tla ruta".into(), MenuAction::CopyPath(path.clone())),
-            ("Copiar\tla ruta relativa".into(), MenuAction::CopyRelative(path.clone())),
+            ("Copiar la ruta".into(), MenuAction::CopyPath(path.clone())),
+            ("Copiar la ruta relativa".into(), MenuAction::CopyRelative(path.clone())),
             ("Mostrar en el Finder".into(), MenuAction::Reveal(path.clone())),
         ];
         items.push(("Abrir un terminal aquí".into(), MenuAction::TerminalHere(dir)));
+        items.push(("Mostrar u ocultar .git\t⌃H".into(), MenuAction::ToggleHidden));
+        items.push(("Paleta de comandos…\t⌘⇧P".into(), MenuAction::Run(Command::CommandPalette)));
         self.menu = Some(Menu { at: self.cursor_pos.get(), items, sel: None });
     }
 
@@ -144,6 +148,14 @@ impl App {
             }
             MenuAction::Reveal(p) => {
                 files::reveal(&p);
+                Task::none()
+            }
+            MenuAction::ToggleHidden => {
+                let explorer = self.model.borrow().tab().and_then(|t| t.ide()).map(|i| i.explorer);
+                if let Some(View::Explorer(e)) = explorer.and_then(|p| self.views.get_mut(&p)) {
+                    e.show_hidden = !e.show_hidden;
+                    e.refresh();
+                }
                 Task::none()
             }
             MenuAction::TerminalHere(d) => {

@@ -102,7 +102,9 @@ pub enum Message {
     SelectTab(usize),
     CloseTab(usize),
     ExplorerClick(PaneId, PathBuf),
-    ExplorerKey(PaneId, Code),
+    ExplorerKey(PaneId, KeyEvent),
+    /// ⌘B ⌘J ⌘P en el prompt del modo terminal: la pestaña pasa a ser el IDE de la carpeta.
+    IdeHere(PaneId, char),
     EditorAction(PaneId, text_editor::Action),
     EditorTab(PaneId, usize),
     EditorCloseTab(PaneId, usize),
@@ -681,6 +683,10 @@ impl App {
                     Code::Escape => return Routed::Capture(vec![Message::PaletteClose]),
                     Code::ArrowUp => return Routed::Capture(vec![Message::PaletteMove(-1)]),
                     Code::ArrowDown => return Routed::Capture(vec![Message::PaletteMove(1)]),
+                    // En «Fuente…», ← → cambian el tamaño (como en la 0.6).
+                    Code::ArrowLeft | Code::ArrowRight if self.palette.as_ref().is_some_and(|p| p.kind == Kind::Fonts) => {
+                        return Routed::Capture(vec![Message::Run(if ev.code == Code::ArrowLeft { Command::FontSmaller } else { Command::FontBigger })]);
+                    }
                     Code::Enter => return Routed::Capture(vec![Message::PaletteAccept]),
                     _ => {}
                 }
@@ -743,6 +749,16 @@ impl App {
                 });
             }
         }
+        // ⌘B ⌘J ⌘P en el prompt de un terminal (modo terminal): el IDE de su carpeta, como en la 0.6.
+        if press && ev.mods.minus(Mods::LOCKS) == Mods::SUPER && !self.model.borrow().pending_sequence() && self.model.borrow().tab().is_some_and(|t| t.ide().is_none()) {
+            let c = ev.unshifted.or(ev.code.base_layout_char());
+            if let (Some(c @ ('b' | 'j' | 'p')), Some(p)) = (c, focus) {
+                let idle = matches!(self.views.get(&p), Some(View::Terminal(_))) && self.with_term(p, |t| !t.has_foreground_program()).unwrap_or(false);
+                if idle {
+                    return Routed::Capture(vec![Message::IdeHere(p, c)]);
+                }
+            }
+        }
         let result = self.model.borrow_mut().key(&ev);
         let view = focus.and_then(|p| self.views.get(&p));
         match result {
@@ -765,7 +781,7 @@ impl App {
                     self.send_key(p, &ev);
                     Routed::Capture(vec![])
                 }
-                (Some(p), Some(View::Explorer(_))) => Routed::Capture(if press { vec![Message::ExplorerKey(p, ev.code)] } else { vec![] }),
+                (Some(p), Some(View::Explorer(_))) => Routed::Capture(if press { vec![Message::ExplorerKey(p, ev.clone())] } else { vec![] }),
                 (_, Some(View::Editor(_))) => Routed::Forward,
                 _ => Routed::Capture(vec![]),
             },
@@ -900,15 +916,31 @@ impl App {
                     None => self.apply(fx),
                 }
             }
-            Message::ExplorerKey(p, code) => {
-                let open = match self.views.get_mut(&p) {
-                    Some(View::Explorer(e)) => e.key(code),
-                    _ => None,
+            Message::ExplorerKey(p, ev) => {
+                let outcome = match self.views.get_mut(&p) {
+                    Some(View::Explorer(e)) => e.key(&ev),
+                    _ => explorer::KeyOutcome::Nothing,
                 };
-                match open {
-                    Some(f) => self.open_file(&f),
-                    None => Task::none(),
+                match outcome {
+                    explorer::KeyOutcome::Open(f) => self.open_file(&f),
+                    explorer::KeyOutcome::Peek(f) => {
+                        let task = self.open_file(&f);
+                        let fx = self.model.get_mut().focus_pane(p);
+                        Task::batch([task, self.apply(fx)])
+                    }
+                    explorer::KeyOutcome::Menu(path) => self.explorer_menu_keyboard(p, path),
+                    explorer::KeyOutcome::Nothing => Task::none(),
                 }
+            }
+            Message::IdeHere(p, c) => {
+                let Some(cwd) = self.with_term(p, |t| t.cwd()).flatten() else { return Task::none() };
+                let task = self.open_folder_from(Some(p), &cwd);
+                let then = match c {
+                    'j' => self.run(Command::FocusZone(5)),
+                    'p' => self.run(Command::QuickOpen),
+                    _ => Task::none(),
+                };
+                Task::batch([task, then])
             }
             Message::EditorAction(p, a) => {
                 if self.hover.as_ref().is_some_and(|(hp, _)| *hp == p) && !matches!(a, text_editor::Action::Scroll { .. }) {
@@ -1585,6 +1617,24 @@ impl App {
         self.views.get_mut(&p).map(|v| (p, v))
     }
 
+    /// El menú del explorador abierto con el teclado (⌘. ⇧F10): bajo la entrada seleccionada.
+    fn explorer_menu_keyboard(&mut self, p: PaneId, path: PathBuf) -> Task<Message> {
+        let row = match self.views.get_mut(&p) {
+            Some(View::Explorer(e)) => {
+                e.selected = Some(path.clone());
+                e.selected_row().unwrap_or(0)
+            }
+            _ => 0,
+        };
+        // La lista empieza bajo el título del explorador; cada fila mide unos 21 px.
+        self.cursor_pos.set(Point::new(40.0, 50.0 + (row as f32 + 1.0) * 21.0));
+        self.open_explorer_menu(path);
+        if let Some(m) = self.menu.as_mut() {
+            m.sel = Some(0);
+        }
+        Task::none()
+    }
+
     fn ide_editor_pane(&self) -> Option<PaneId> {
         self.model.borrow().tab().and_then(|t| t.ide()).map(|i| i.editor)
     }
@@ -1854,6 +1904,21 @@ impl App {
             }
             Command::EditorReplace => self.replace_prompt(),
             Command::ReplaceInFiles => self.replace_in_files_prompt(),
+            Command::ExplorerMenu => {
+                // Desde cualquier panel: muestra el explorador, le da el foco y abre el menú.
+                let Some(ide) = self.model.borrow().tab().and_then(|t| t.ide()).cloned() else { return Task::none() };
+                let mut fx = Vec::new();
+                if !ide.show_explorer {
+                    fx.extend(self.model.get_mut().run(Command::ToggleExplorer));
+                }
+                fx.extend(self.model.get_mut().focus_pane(ide.explorer));
+                let shown = self.apply(fx);
+                let path = match self.views.get(&ide.explorer) {
+                    Some(View::Explorer(e)) => e.selected.clone().unwrap_or_else(|| e.root.clone()),
+                    _ => return shown,
+                };
+                Task::batch([shown, self.explorer_menu_keyboard(ide.explorer, path)])
+            }
             Command::EditorGotoLine => {
                 if self.ide_editor_pane().and_then(|p| match self.views.get(&p) {
                     Some(View::Editor(ed)) => ed.doc().map(|d| d.path.clone()),
@@ -2922,6 +2987,7 @@ fn all_commands() -> Vec<Command> {
         Command::EditorSplitDown,
         Command::EditorUnsplit,
         Command::ReplaceInFiles,
+        Command::ExplorerMenu,
         Command::FindNext,
         Command::FindPrev,
         Command::ToggleAutosave,
