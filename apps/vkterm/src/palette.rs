@@ -16,6 +16,8 @@ pub enum Pick {
     OpenFile(PathBuf),
     /// Archivo y línea (desde 1).
     OpenAt(PathBuf, usize),
+    /// Rama con la que comparar en el control de código fuente.
+    Compare(String),
 }
 
 #[derive(Clone, Debug)]
@@ -35,8 +37,8 @@ pub enum Kind {
     Shortcuts,
     /// Buscar en los archivos: los resultados se recalculan con cada letra.
     Search,
-    /// Cambios de git.
-    Changes,
+    /// Ramas para comparar.
+    Branches,
 }
 
 impl Kind {
@@ -49,7 +51,7 @@ impl Kind {
             Kind::Fonts => "Elige una fuente…",
             Kind::Shortcuts => "Busca un atajo…",
             Kind::Search => "Busca texto en los archivos de la carpeta…",
-            Kind::Changes => "Archivos con cambios…",
+            Kind::Branches => "Elige la rama con la que comparar…",
         }
     }
 }

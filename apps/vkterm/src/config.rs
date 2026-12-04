@@ -101,11 +101,13 @@ pub struct FolderMemory {
     /// Explorador, Shell y agentes visibles.
     pub show: [bool; 3],
     pub ratios: [f32; 4],
+    /// La rama con la que compara el control de código fuente (si no, la principal).
+    pub compare: Option<String>,
 }
 
 impl Default for FolderMemory {
     fn default() -> FolderMemory {
-        FolderMemory { files: Vec::new(), active: 0, expanded: Vec::new(), show: [true; 3], ratios: [0.2, 0.68, 0.7, 0.5] }
+        FolderMemory { files: Vec::new(), active: 0, expanded: Vec::new(), show: [true; 3], ratios: [0.2, 0.68, 0.7, 0.5], compare: None }
     }
 }
 

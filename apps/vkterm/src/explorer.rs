@@ -42,6 +42,9 @@ pub struct Explorer {
     pub git: GitInfo,
     pending_git: Arc<Mutex<Option<GitInfo>>>,
     git_running: Arc<Mutex<bool>>,
+    /// Lo que muestra la barra lateral: los archivos o el control de código fuente.
+    pub side: crate::scm_view::Side,
+    pub scm: crate::scm_view::ScmState,
 }
 
 fn list(dir: &Path) -> Vec<Entry> {
@@ -72,6 +75,8 @@ impl Explorer {
             git: GitInfo::default(),
             pending_git: Arc::new(Mutex::new(None)),
             git_running: Arc::new(Mutex::new(false)),
+            side: Default::default(),
+            scm: Default::default(),
         };
         e.refresh();
         e

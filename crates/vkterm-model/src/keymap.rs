@@ -124,6 +124,7 @@ impl Keymap {
         add(ch(m | Mods::SHIFT, 'p'), Command::CommandPalette, When::Always);
         add(ch(m | Mods::SHIFT, 'f'), Command::SearchFiles, When::Ide);
         add(ch(Mods::CTRL | Mods::SHIFT, 'g'), Command::GitChanges, When::Ide);
+        add(ch(m | Mods::SHIFT, 'e'), Command::ShowExplorer, When::Ide);
         add(ch(m, 'p'), Command::QuickOpen, When::Ide);
         add(ch(m, 'o'), Command::OpenRecent, When::Always);
         add(ch(m, 's'), Command::Save, When::Ide);

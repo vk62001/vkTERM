@@ -3,7 +3,6 @@
 //! carpeta. git se ejecuta en segundo plano (nunca se teclea en otro programa).
 
 use std::path::{Path, PathBuf};
-use std::process::Command as Process;
 
 use iced::widget::{Space, button, column, container, mouse_area, text, text_input};
 use iced::{Border, Color, Element, Length, Point, Task};
@@ -39,7 +38,6 @@ pub enum PromptAction {
     NewFile(PathBuf),
     NewFolder(PathBuf),
     Rename(PathBuf),
-    Commit(PathBuf),
 }
 
 pub struct Prompt {
@@ -141,15 +139,6 @@ impl App {
                 }),
                 PromptAction::NewFolder(d) => files::create_dir(&root, d, &p.value).map(|f| format!("Creada {}", f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())),
                 PromptAction::Rename(path) => files::rename(&root, path, &p.value).map(|f| format!("Renombrado a {}", f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())),
-                PromptAction::Commit(folder) => {
-                    let msg = p.value.trim().to_string();
-                    if msg.is_empty() {
-                        Err("El mensaje del commit está vacío".into())
-                    } else {
-                        self.git_background(folder.clone(), vec!["commit".into(), "-m".into(), msg], "Commit hecho");
-                        Ok(String::new())
-                    }
-                }
             }
         };
         match result {
@@ -173,72 +162,26 @@ impl App {
         }
     }
 
-    /// git en segundo plano; el resultado llega como aviso.
-    fn git_background(&self, folder: PathBuf, args: Vec<String>, ok: &str) {
-        let (notices, ok) = (self.bg_notices.clone(), ok.to_string());
-        std::thread::spawn(move || {
-            let out = Process::new("git").arg("-c").arg("core.fsmonitor=false").arg("-C").arg(&folder).args(&args).env("GIT_TERMINAL_PROMPT", "0").stdin(std::process::Stdio::null()).output();
-            let msg = match out {
-                Ok(o) if o.status.success() => ok,
-                Ok(o) => {
-                    let err = String::from_utf8_lossy(&o.stderr);
-                    let first = err.lines().find(|l| !l.trim().is_empty()).unwrap_or("error").trim().to_string();
-                    format!("git {}: {first}", args.first().cloned().unwrap_or_default())
-                }
-                Err(e) => format!("git: {e}"),
-            };
-            notices.lock().unwrap().push(msg);
-            crate::wake();
-        });
-    }
-
     pub(crate) fn git_command(&mut self, cmd: Command) -> Task<Message> {
-        let Some(folder) = self.ide_folder() else {
-            self.note("Las órdenes de git son del IDE: abre una carpeta con «vkterm2 CARPETA»");
-            return Task::none();
-        };
         match cmd {
-            Command::GitStageAll => self.git_background(folder, vec!["add".into(), "-A".into()], "Cambios preparados"),
-            Command::GitCommit => return self.prompt("Mensaje del commit", String::new(), PromptAction::Commit(folder)),
-            Command::GitPush => self.git_background(folder, vec!["push".into()], "Subido"),
-            Command::GitPull => self.git_background(folder, vec!["pull".into(), "--ff-only".into()], "Actualizado"),
-            Command::GitChanges => {
-                let Some(e) = self.explorer_of_tab() else { return Task::none() };
-                let mut items: Vec<Item> = e
-                    .git
-                    .files
-                    .iter()
-                    .filter(|(_, s)| **s != crate::explorer::Git::Ignored)
-                    .map(|(p, s)| {
-                        let rel = p.strip_prefix(&folder).unwrap_or(p).display().to_string();
-                        let letter = match s {
-                            crate::explorer::Git::Modified => "M",
-                            crate::explorer::Git::Added => "A",
-                            crate::explorer::Git::Deleted => "D",
-                            crate::explorer::Git::Untracked => "U",
-                            crate::explorer::Git::Conflict => "!",
-                            crate::explorer::Git::Ignored => "",
-                        };
-                        Item { label: rel, detail: letter.into(), pick: Pick::OpenFile(p.clone()) }
-                    })
-                    .collect();
-                items.sort_by(|a, b| a.label.cmp(&b.label));
-                if items.is_empty() {
-                    self.note("Sin cambios");
-                    return Task::none();
-                }
-                return self.open_palette(Kind::Changes, items);
+            Command::GitChanges => self.show_side(crate::scm_view::Side::Scm),
+            Command::ShowExplorer => self.show_side(crate::scm_view::Side::Files),
+            Command::GitCommit => {
+                let show = self.show_side(crate::scm_view::Side::Scm);
+                let explorer = self.model.borrow().tab().and_then(|t| t.ide()).map(|i| i.explorer);
+                let edit = explorer.map(|p| self.scm_edit(p, true)).unwrap_or_else(Task::none);
+                Task::batch([show, edit])
             }
-            _ => {}
-        }
-        Task::none()
-    }
-
-    fn explorer_of_tab(&self) -> Option<&crate::explorer::Explorer> {
-        let p = self.model.borrow().tab().and_then(|t| t.ide()).map(|i| i.explorer)?;
-        match self.views.get(&p) {
-            Some(View::Explorer(e)) => Some(e),
-            _ => None,
+            Command::GitStageAll => {
+                if let Some(f) = self.ide_folder() {
+                    if let Err(e) = crate::scm::stage(&f, &["."]) {
+                        self.note(e);
+                    }
+                    self.scm_refresh_all();
+                }
+                Task::none()
+            }
+            cmd => self.scm_command(cmd),
         }
     }
 
@@ -287,6 +230,7 @@ impl App {
         }
         if let Some(View::Explorer(e)) = self.views.get(&ide.explorer) {
             mem.expanded = e.expanded.iter().filter(|p| **p != ide.folder).cloned().collect();
+            mem.compare = e.scm.target.clone();
         }
         mem
     }
@@ -301,6 +245,7 @@ impl App {
         let Some(mem) = self.state.folders.get(&folder).cloned() else { return };
         self.model.get_mut().restore_ide(mem.show, mem.ratios);
         if let Some(View::Explorer(e)) = self.views.get_mut(&explorer) {
+            e.scm.target = mem.compare.clone();
             for d in &mem.expanded {
                 if d.is_dir() && d.starts_with(&folder) && !e.expanded.contains(d) {
                     e.toggle(d);

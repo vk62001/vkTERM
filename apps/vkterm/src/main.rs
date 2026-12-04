@@ -21,6 +21,8 @@ mod macos;
 mod palette;
 mod render;
 mod router;
+mod scm;
+mod scm_view;
 mod script;
 mod search;
 mod session;
@@ -127,6 +129,12 @@ pub enum Message {
     /// La ventana se abrió (ya existe el menú de la app).
     WindowOpened,
     HoverClose,
+    ScmInput(PaneId, String),
+    /// Entrar en el mensaje del commit (o volver a la lista).
+    ScmEdit(PaneId, bool),
+    ScmSelect(PaneId, usize),
+    ScmAct(PaneId, usize, scm_view::Act),
+    ScmCommit(PaneId),
 }
 
 #[derive(Clone, Debug)]
@@ -135,6 +143,12 @@ enum DialogAction {
     CloseFolder,
     CloseTab,
     Quit,
+    /// Control de código fuente: marcar como resueltos, descartar, preparar todo y
+    /// confirmar, abortar la fusión.
+    ScmResolve(PathBuf, Vec<String>),
+    ScmDiscard(PathBuf, Vec<scm::Change>),
+    ScmCommitAll(PaneId),
+    ScmAbort(PathBuf, String),
 }
 
 struct Dialog {
@@ -586,6 +600,9 @@ impl App {
         if press && ev.code == Code::Escape && self.hover.as_ref().is_some_and(|(p, _)| Some(*p) == focus) {
             return Routed::Capture(vec![Message::HoverClose]);
         }
+        if let Some(r) = focus.and_then(|p| self.scm_route(p, &ev)) {
+            return r;
+        }
         if let Some((p, _)) = &self.pending_paste {
             if Some(*p) == focus {
                 return Routed::Capture(match ev.code {
@@ -679,6 +696,7 @@ impl App {
                     self.notice = None;
                 }
                 self.patch_menu();
+                self.scm_refresh_all();
                 let task = self.open_pending_ides();
                 self.save_session();
                 task
@@ -751,6 +769,17 @@ impl App {
                 }
                 self.apply(focus)
             }
+            Message::ScmInput(p, t) => {
+                if let Some(View::Explorer(e)) = self.views.get_mut(&p) {
+                    e.scm.message = t;
+                    e.scm.editing = true;
+                }
+                Task::none()
+            }
+            Message::ScmEdit(p, on) => self.scm_edit(p, on),
+            Message::ScmSelect(p, i) => self.scm_select(p, i),
+            Message::ScmAct(p, i, a) => self.scm_act(p, i, a),
+            Message::ScmCommit(p) => self.scm_commit(p),
             Message::HoverClose => {
                 self.hover = None;
                 Task::none()
@@ -818,6 +847,10 @@ impl App {
                         self.apply(fx)
                     }
                     DialogAction::Quit => self.quit(),
+                    a => {
+                        self.scm_dialog(a);
+                        Task::none()
+                    }
                 }
             }
             Message::ContextMenu(p, at) => {
@@ -991,6 +1024,7 @@ impl App {
         }
         let Some(p) = self.focused_pane() else { return Task::none() };
         match self.views.get_mut(&p) {
+            Some(View::Explorer(e)) if e.scm.editing => e.scm.message.push_str(t),
             Some(View::Editor(ed)) => {
                 for c in t.chars() {
                     ed.perform(text_editor::Action::Edit(if c == '\n' { text_editor::Edit::Enter } else { text_editor::Edit::Insert(c) }));
@@ -1031,6 +1065,7 @@ impl App {
             }
         }
         tasks.push(self.lsp_events());
+        self.scm_take_all();
         let notices: Vec<String> = std::mem::take(&mut *self.bg_notices.lock().unwrap());
         if !notices.is_empty() {
             for n in notices {
@@ -1058,7 +1093,18 @@ impl App {
                 let fx = self.model.get_mut().run(Command::CloseFolder);
                 self.apply(fx)
             }
-            Command::GitChanges | Command::GitStageAll | Command::GitCommit | Command::GitPush | Command::GitPull => self.git_command(cmd),
+            Command::GitChanges
+            | Command::GitStageAll
+            | Command::GitCommit
+            | Command::GitPush
+            | Command::GitPull
+            | Command::GitUnstageAll
+            | Command::GitSync
+            | Command::GitFetch
+            | Command::GitCompareBranch
+            | Command::GitAbortMerge
+            | Command::GitRefresh
+            | Command::ShowExplorer => self.git_command(cmd),
             Command::SearchFiles => {
                 if self.ide_folder().is_none() {
                     self.note("⌘⇧F busca en la carpeta abierta: abre una con «vkterm2 CARPETA»");
@@ -1624,6 +1670,10 @@ impl App {
             }
             Some(Pick::OpenFile(f)) => self.open_file(&f),
             Some(Pick::OpenAt(f, line)) => self.open_file_at(&f, line),
+            Some(Pick::Compare(b)) => {
+                self.scm_set_target(b);
+                Task::none()
+            }
             None => {
                 if let Some(id) = p.revert_theme {
                     self.set_theme(&id, false);
@@ -1907,6 +1957,9 @@ impl App {
     }
 
     fn view_explorer<'a>(&'a self, p: PaneId, e: &'a Explorer) -> Element<'a, Message> {
+        if e.side == scm_view::Side::Scm {
+            return self.view_scm(p, &e.scm);
+        }
         let ui = self.theme.ui;
         let focused = self.focused_pane() == Some(p);
         let mut list = column![].width(Length::Fill);
@@ -2072,7 +2125,13 @@ impl App {
                 }
                 let conflicts = e.git.files.values().filter(|s| **s == Git::Conflict).count();
                 if conflicts > 0 {
-                    left = left.push(text(format!("⚠ {conflicts} conflicto(s)")).size(11).color(ui.warning));
+                    left = left.push(text(format!("⚠ fusión: {conflicts} conflicto{}", if conflicts == 1 { "" } else { "s" })).size(11).color(ui.warning));
+                } else if let Some(c) = &e.scm.status.compare {
+                    // El aviso de antes de fusionar, como en la 0.6.
+                    let n = e.scm.status.count(scm::Group::Compare);
+                    if n > 0 {
+                        left = left.push(text(format!("⚠ {n} conflicto{} con {}", if n == 1 { "" } else { "s" }, c.target)).size(11).color(ui.warning));
+                    }
                 }
             }
         }
@@ -2103,7 +2162,9 @@ impl App {
         let mut right = row![].spacing(14).align_y(Alignment::Center);
         let nowrap = iced::widget::text::Wrapping::None;
         if let Some((n, _)) = &self.notice {
-            right = right.push(text(n.clone()).size(11).color(ui.highlight).wrapping(nowrap));
+            // Un aviso largo no debe tapar lo de la izquierda.
+            let n: String = if n.chars().count() > 90 { n.chars().take(89).chain(['…']).collect() } else { n.clone() };
+            right = right.push(text(n).size(11).color(ui.highlight).wrapping(nowrap));
         }
         right = right.push(text(format!("{} {}", self.settings.font_family, self.font_size)).size(11).color(ui.status_fg).wrapping(nowrap));
         right = right.push(text(self.theme.name.clone()).size(11).color(ui.status_fg).wrapping(nowrap));
@@ -2219,6 +2280,13 @@ fn all_commands() -> Vec<Command> {
         Command::GitCommit,
         Command::GitPush,
         Command::GitPull,
+        Command::GitSync,
+        Command::GitFetch,
+        Command::GitUnstageAll,
+        Command::GitCompareBranch,
+        Command::GitAbortMerge,
+        Command::GitRefresh,
+        Command::ShowExplorer,
         Command::GoToDefinition,
         Command::ShowHover,
         Command::NextProblem,
