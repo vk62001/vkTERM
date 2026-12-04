@@ -131,19 +131,42 @@ Segunda tanda (4-12-2026, todo con guion y capturas; nada con teclado físico):
 - Arreglos: `move_to` de iced dejaba la selección anterior y una línea inexistente tiraba la
   app (ahora `editor::place`); un aviso largo ya no tapa la barra de estado.
 
+Tercera tanda (4-12-2026, con guion y capturas; nada con teclado físico). Con ella está todo
+lo de la tabla de atajos de la 0.6 (`docs/keybindings.md` de `main`) que tiene sentido aquí:
+
+- **Editor:** multicursor (⌘D siguiente aparición, ⌘⇧L todas, Esc vuelve a uno; se escribe,
+  borra, mueve y pega en todos; ⌘C/⌘X copian una selección por línea y pegar tantas líneas
+  como cursores pone una en cada uno; los cursores de más los dibuja `gutter::Carets`);
+  brackets y comillas, sangría al pulsar Enter; guías de sangría; ⌘G ⌘⇧G (F3 fuera de
+  macOS); ⌥⌘F reemplazar en el archivo; menú del clic derecho (con su atajo a la derecha,
+  ↑ ↓ Enter); «Editor: dividir a la derecha / abajo» (la otra mitad tiene su cursor y
+  desplazamiento; se escribe en la activa y el clic las intercambia, `Editor::focus_split`);
+  autoguardado en ⌘⇧P (se recuerda; guarda al segundo de dejar de escribir; los archivos
+  nuevos sin nombre, no); ⌘⌥← ⌘⌥→ y ⌃Tab ⌃⇧Tab pestañas del editor.
+- **LSP:** ⇧F12 referencias, ⌘I sugerencias, ⌘K ⌘R renombrar, ⌘K ⌘F formato, ⌘⇧O símbolos.
+- **Buscar:** ⌘⇧H reemplazar en los archivos (distingue mayúsculas; pregunta con el número de
+  apariciones; los abiertos cambian en el editor y se deshacen con ⌘Z, los demás se guardan).
+- **Git:** historial y blame del archivo, iniciar repositorio.
+- **Explorador:** Espacio abre sin quitar el foco, una letra salta, Inicio/Fin, RePág/AvPág,
+  → baja al primer hijo, ⌃H muestra `.git` y compañía, ⇧F10 y ⌘. (desde cualquier panel) el
+  menú con el teclado.
+- **Terminal y ventana:** ⌘B ⌘J ⌘P en el prompt de una pestaña de terminal la convierten en el
+  IDE de su carpeta (⌘⇧P sigue siendo la paleta); ⌘K Z ampliar el panel; ⌘K ⌘C copiar todo
+  el historial; «Fuente…» lista solo las monoespaciadas reales, se prueban al moverse, ← →
+  cambian el tamaño.
+
 ## Lo que falta
 
-1. **Solo el usuario, con teclado y pantalla reales** (una acción pequeña por mensaje):
-   ⌘clic en un enlace, ⌘V de una imagen en Claude Code, ⌥↑↓ y ⌘⇧7 en el editor, F12 y F8
-   (en el teclado del Mac van con fn), ⌃⇧G con un repositorio de verdad, dos ventanas con
-   ⌘⇧N y `vkterm2 .` desde la otra; IME (japonés, chino…). Uso diario hasta que sustituya a
-   la 0.6.
-2. **De la 0.6 que aún no está** (comparado con `docs/keybindings.md` de `main`):
-   multicursor ⌘D (el `text_editor` de iced no lo tiene), ⌥⌘F reemplazar en el archivo,
-   cerrar brackets y guías de sangría, ⇧F12 referencias, ⌘I sugerencias, ⌘K ⌘R renombrar,
-   ⌘K ⌘F formato, ⌘⇧O símbolos, ⌘K Z ampliar el panel, ⌘K ⌘C copiar todo el historial,
-   ⌘⌥← ⌘⌥→ pestañas del editor, «Git: Historial / Blame del archivo», autoguardado,
-   «Editor: Dividir», menú del clic derecho en el editor, la vista «Buscar» con reemplazo.
+1. **Solo el usuario, con teclado y pantalla reales** (una acción pequeña por mensaje).
+   Primero lo de la tercera tanda: «Fuente…» (⌘K ⌘L, flechas, Enter), ⌘D en el editor,
+   clic derecho en el editor, dividir el editor. Después lo de la segunda: ⌘clic en un
+   enlace, ⌘V de una imagen en Claude Code, ⌥↑↓ y ⌘⇧7, F12 y F8 (con fn), ⌃⇧G con un
+   repositorio de verdad, dos ventanas con ⌘⇧N y `vkterm2 .` desde la otra; IME (japonés,
+   chino…). Uso diario hasta que sustituya a la 0.6.
+2. **Diferencias con la 0.6 que se quedan así:** ⌥⌘F reemplaza todas a la vez (sin «una a
+   una»); el reemplazo en los archivos es un cuadro (⌘⇧H), no un campo en la vista «Buscar»;
+   ⌘⇧P en el prompt abre la paleta en vez de convertir la pestaña en IDE; la fuente de la
+   interfaz (pestañas, explorador) cambia al volver a abrir la app.
 3. **Al final:** fusionar `vkterm2` en `main` (cuando el usuario lo diga) y limpieza
    (quitar vkTERM 0.6, «vkTERM Test» e iTerm si el usuario quiere).
 

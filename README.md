@@ -26,7 +26,7 @@ nueva en la app que esté abierta.
 |---|---|
 | ⌘T · ⌘W · ⌘⇧W | Pestaña nueva · cerrar lo que tiene el foco · cerrar la pestaña |
 | ⌘⇧N (⌘N en un terminal) | Ventana nueva |
-| ⌘1–⌘9 · ⌃Tab | Ir a la pestaña · siguiente (en el IDE, ⌘1–⌘5 son las zonas) |
+| ⌘1–⌘9 · ⌃Tab | Ir a la pestaña · siguiente (en el IDE, ⌘1–⌘5 son las zonas y ⌃Tab las pestañas del editor) |
 | ⌘D · ⌘⇧D | Dividir a la derecha · hacia abajo |
 | ⌘⌥ + flechas · ⌘[ ⌘] | Foco al panel vecino · anterior / siguiente |
 | ⌘C · ⌘V · ⌘A | Copiar · pegar (aviso antes de pegar varias líneas) · seleccionar todo |
@@ -36,15 +36,24 @@ nueva en la app que esté abierta.
 | ⌘⇧P · ⌘K ⌘S | Paleta de órdenes · atajos |
 | ⌘K ⌘T · ⌘K ⌘L | Tema (24 de VS Code, con vista previa) · fuente |
 | ⌘O | Carpetas recientes |
-| ⌘B · ⌘J · ⌥⌘B | IDE: explorador · Shell · agentes (ocultar no cierra) |
+| ⌘B · ⌘J · ⌥⌘B | IDE: explorador · Shell · agentes (ocultar no cierra). En el prompt de un terminal, ⌘B ⌘J ⌘P lo convierten en el IDE de su carpeta |
 | ⌘P · ⌘⇧F · ⌃⇧G | IDE: abrir archivo · buscar en los archivos · cambios de git |
 | ⌘S · ⌘N · ⌘Z · ⌘⇧Z | Editor: guardar · archivo nuevo · deshacer · rehacer |
+| ⌘D · ⌘⇧L · Esc | Editor: cursor en la siguiente aparición · en todas · volver a uno |
+| ⌘/ (⌘⇧7) · ⌘] ⌘[ · ⌘L · ⌘⇧K · ⌥↑↓ · ⌥⇧↑↓ | Editor: comentar · sangría · seleccionar, borrar, mover y duplicar la línea |
+| ⌘G ⌘⇧G · ⌥⌘F · ⌘⇧H | Siguiente / anterior coincidencia · reemplazar en el archivo · en los archivos |
+| F12 · ⇧F12 · ⌘I · ⌘K ⌘I | Definición · referencias · sugerencias · información (servidor de lenguaje) |
+| ⌘K ⌘R · ⌘K ⌘F · ⌘⇧O · F8 | Renombrar · formato · símbolos · siguiente problema |
+| ⌘K Z · ⌘K ⌘C | Ampliar el panel · copiar todo su historial |
 | ⌘K F | Cerrar la carpeta: la pestaña vuelve a ser el terminal de antes, intacto |
 | ⌘Q | Salir (también desde el menú o el botón de cerrar; siempre pregunta, y avisa si hay programas en marcha o archivos sin guardar) |
 
 Clic derecho:
 - **En un terminal:** copiar, pegar, dividir y limpiar.
-- **En el explorador:** archivo y carpeta nuevos, renombrar, mover a la Papelera, copiar la ruta, mostrar en el Finder y abrir un terminal ahí.
+- **En el explorador** (también ⌘. o ⇧F10): archivo y carpeta nuevos, renombrar, mover a la Papelera, copiar la ruta, mostrar en el Finder, abrir un terminal ahí y mostrar `.git` (⌃H).
+- **En el editor:** cortar, copiar, pegar, seleccionar todo, definición, referencias y la paleta.
+
+En la paleta (⌘⇧P) también: dividir el editor, autoguardado, historial y blame del archivo.
 
 Los agentes no se lanzan sin consentimiento: Enter (o «Iniciar») en su panel. Cada carpeta
 recuerda sus archivos abiertos, carpetas desplegadas y zonas. git (preparar, confirmar,
