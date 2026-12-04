@@ -88,6 +88,97 @@ fn pairs(content: &Content, action: Action) -> Vec<Action> {
     }
 }
 
+/// Byte del texto entero que corresponde a una posición (línea, byte de la línea).
+pub fn offset(text: &str, p: Position) -> usize {
+    let mut start = 0;
+    for (i, l) in text.split('\n').enumerate() {
+        if i == p.line {
+            return start + p.column.min(l.len());
+        }
+        start += l.len() + 1;
+    }
+    text.len()
+}
+
+/// Lo contrario de [`offset`].
+pub fn position(text: &str, off: usize) -> Position {
+    let off = off.min(text.len());
+    let before = &text[..off];
+    let line = before.matches('\n').count();
+    let column = off - before.rfind('\n').map_or(0, |i| i + 1);
+    Position { line, column }
+}
+
+/// Principio y fin (bytes) de lo que abarca un cursor.
+fn span(text: &str, c: &Cursor) -> (usize, usize) {
+    let h = offset(text, c.position);
+    let a = c.selection.map_or(h, |s| offset(text, s));
+    (h.min(a), h.max(a))
+}
+
+/// La palabra (letras, números y `_`) que toca el byte `at`.
+fn word_at(text: &str, at: usize) -> (usize, usize) {
+    let w = |c: char| c.is_alphanumeric() || c == '_';
+    let s = text[..at].char_indices().rev().take_while(|(_, c)| w(*c)).last().map_or(at, |(i, _)| i);
+    let e = text[at..].char_indices().find(|(_, c)| !w(*c)).map_or(text.len(), |(i, _)| at + i);
+    (s, e)
+}
+
+/// Hace la acción en cada cursor, del último al primero del texto: así lo que cambia uno no
+/// mueve a los que faltan, y a los ya hechos se les suma lo que creció o menguó el texto.
+/// Pegar tantas líneas como cursores pone una en cada uno (como VS Code).
+fn multi(d: &mut Doc, action: Action) {
+    let text = d.content.text();
+    let to = |c: &Cursor, main: bool| {
+        let h = offset(&text, c.position);
+        (h, c.selection.map(|s| offset(&text, s)).filter(|a| *a != h), main)
+    };
+    let mut cs: Vec<(usize, Option<usize>, bool)> = std::iter::once(to(&d.content.cursor(), true)).chain(d.extra.iter().map(|c| to(c, false))).collect();
+    cs.sort_by_key(|c| std::cmp::Reverse(c.0.max(c.1.unwrap_or(0))));
+    cs.dedup_by_key(|c| (c.0, c.1));
+    let n = cs.len();
+    let pieces: Option<Vec<String>> = match &action {
+        Action::Edit(Edit::Paste(t)) => {
+            let ls: Vec<String> = t.strip_suffix('\n').unwrap_or(t).split('\n').map(String::from).collect();
+            (ls.len() == n).then_some(ls)
+        }
+        _ => None,
+    };
+    for i in 0..n {
+        let before = d.content.text();
+        let (h, a, _) = cs[i];
+        place(&mut d.content, Cursor { position: position(&before, h), selection: a.map(|a| position(&before, a)) });
+        let act = match &pieces {
+            Some(p) => Action::Edit(Edit::Paste(std::sync::Arc::new(p[n - 1 - i].clone()))),
+            None => action.clone(),
+        };
+        let acts = if act.is_edit() { pairs(&d.content, act) } else { vec![act] };
+        for x in acts {
+            d.content.perform(x);
+        }
+        let after = d.content.text();
+        let delta = after.len() as isize - before.len() as isize;
+        let c = d.content.cursor();
+        let h = offset(&after, c.position);
+        cs[i].0 = h;
+        cs[i].1 = c.selection.map(|s| offset(&after, s)).filter(|a| *a != h);
+        for done in cs.iter_mut().take(i) {
+            done.0 = done.0.saturating_add_signed(delta);
+            done.1 = done.1.map(|a| a.saturating_add_signed(delta));
+        }
+    }
+    let text = d.content.text();
+    let at = |c: &(usize, Option<usize>, bool)| Cursor { position: position(&text, c.0), selection: c.1.map(|a| position(&text, a)) };
+    let main = cs.iter().find(|c| c.2).copied().unwrap_or(cs[0]);
+    let mut seen = vec![main.0];
+    d.extra = cs.iter().filter(|c| !c.2).filter(|c| {
+        let new = !seen.contains(&c.0);
+        seen.push(c.0);
+        new
+    }).map(at).collect();
+    place(&mut d.content, at(&main));
+}
+
 pub struct Doc {
     pub path: PathBuf,
     pub content: Content,
@@ -99,6 +190,8 @@ pub struct Doc {
     last_edit: Option<Instant>,
     /// Sube con cada cambio del texto (el servidor de lenguaje recibe la versión nueva).
     pub rev: u64,
+    /// Los cursores de más (⌘D, ⌘⇧L); el principal es el del `Content`.
+    pub extra: Vec<Cursor>,
 }
 
 impl Doc {
@@ -148,7 +241,7 @@ impl Editor {
         }
         let bytes = std::fs::read(path).map_err(|e| format!("No se puede leer {}: {e}", path.display()))?;
         let text = String::from_utf8(bytes).map_err(|_| format!("{} no es texto UTF-8", path.display()))?;
-        self.docs.push(Doc { path: path.to_path_buf(), content: Content::with_text(&text), dirty: false, saved: text, undo: Vec::new(), redo: Vec::new(), last_edit: None, rev: 0 });
+        self.docs.push(Doc { path: path.to_path_buf(), content: Content::with_text(&text), dirty: false, saved: text, undo: Vec::new(), redo: Vec::new(), last_edit: None, rev: 0, extra: Vec::new() });
         self.active = self.docs.len() - 1;
         Ok(())
     }
@@ -163,12 +256,20 @@ impl Editor {
             }
             n += 1;
         };
-        self.docs.push(Doc { path, content: Content::new(), dirty: true, saved: String::from("\u{0}"), undo: Vec::new(), redo: Vec::new(), last_edit: None, rev: 0 });
+        self.docs.push(Doc { path, content: Content::new(), dirty: true, saved: String::from("\u{0}"), undo: Vec::new(), redo: Vec::new(), last_edit: None, rev: 0, extra: Vec::new() });
         self.active = self.docs.len() - 1;
     }
 
     pub fn perform(&mut self, action: Action) {
         let Some(d) = self.docs.get_mut(self.active) else { return };
+        if !d.extra.is_empty() {
+            match action {
+                Action::Scroll { .. } => {}
+                Action::Edit(_) | Action::Move(_) | Action::Select(_) => {}
+                // Un clic, seleccionar la palabra o todo: vuelve a un solo cursor.
+                _ => d.extra.clear(),
+            }
+        }
         if action.is_edit() {
             // Las ediciones seguidas (menos de 1 s entre ellas) se deshacen juntas.
             let now = Instant::now();
@@ -180,20 +281,78 @@ impl Editor {
             }
             d.last_edit = Some(now);
             d.redo.clear();
-            for a in pairs(&d.content, action) {
-                d.content.perform(a);
+            if d.extra.is_empty() {
+                for a in pairs(&d.content, action) {
+                    d.content.perform(a);
+                }
+            } else {
+                multi(d, action);
             }
             d.rev += 1;
             d.dirty = d.content.text() != d.saved;
         } else {
             d.last_edit = None;
-            d.content.perform(action);
+            if d.extra.is_empty() || matches!(action, Action::Scroll { .. }) {
+                d.content.perform(action);
+            } else {
+                multi(d, action);
+            }
         }
+    }
+
+    /// ⌘D: sin selección, selecciona la palabra del cursor; con ella, añade un cursor en la
+    /// siguiente aparición (da la vuelta al final; las ya elegidas se saltan).
+    pub fn add_next_occurrence(&mut self) {
+        let Some(d) = self.docs.get_mut(self.active) else { return };
+        let text = d.content.text();
+        let main = d.content.cursor();
+        let (h, a) = (offset(&text, main.position), main.selection.map(|s| offset(&text, s)));
+        let Some(a) = a.filter(|a| *a != h) else {
+            let (s, e) = word_at(&text, h);
+            if s < e {
+                place(&mut d.content, Cursor { position: position(&text, e), selection: Some(position(&text, s)) });
+            }
+            return;
+        };
+        let (s, e) = (h.min(a), h.max(a));
+        let needle = &text[s..e];
+        let taken: Vec<usize> = std::iter::once(s).chain(d.extra.iter().map(|c| span(&text, c).0)).collect();
+        let found = text[e..].match_indices(needle).map(|(i, _)| e + i).chain(text[..s].match_indices(needle).map(|(i, _)| i)).find(|i| !taken.contains(i));
+        if let Some(i) = found {
+            d.extra.push(main);
+            place(&mut d.content, Cursor { position: position(&text, i + needle.len()), selection: Some(position(&text, i)) });
+        }
+    }
+
+    /// ⌘⇧L: un cursor en cada aparición de la selección (o de la palabra del cursor).
+    pub fn select_all_occurrences(&mut self) {
+        let Some(d) = self.docs.get_mut(self.active) else { return };
+        let text = d.content.text();
+        let (mut s, mut e) = span(&text, &d.content.cursor());
+        if s == e {
+            (s, e) = word_at(&text, s);
+            if s == e {
+                return;
+            }
+        }
+        let needle = text[s..e].to_string();
+        let at = |i: usize| Cursor { position: position(&text, i + needle.len()), selection: Some(position(&text, i)) };
+        d.extra = text.match_indices(&needle).map(|(i, _)| i).filter(|i| *i != s).map(at).collect();
+        place(&mut d.content, at(s));
+    }
+
+    /// Esc: deja solo el cursor principal. Dice si había más.
+    pub fn single_cursor(&mut self) -> bool {
+        let Some(d) = self.docs.get_mut(self.active) else { return false };
+        let had = !d.extra.is_empty();
+        d.extra.clear();
+        had
     }
 
     fn restore(d: &mut Doc, text: String) {
         let cursor = d.content.cursor();
         d.content = Content::with_text(&text);
+        d.extra.clear();
         place(&mut d.content, cursor);
         d.rev += 1;
         d.dirty = d.content.text() != d.saved;
@@ -249,6 +408,7 @@ impl Editor {
         }
         d.redo.clear();
         d.content = Content::with_text(&lines.join("\n"));
+        d.extra.clear();
         place(&mut d.content, cursor);
         d.rev += 1;
         d.dirty = d.content.text() != d.saved;
@@ -550,6 +710,39 @@ mod tests {
         p.toggle_comment();
         assert_eq!(text(&p), "# x = 1\n");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn multicursor() {
+        let (mut e, dir) = editor_con("let a = uno;\nlet b = uno + uno;\n", "m.rs");
+        at(&mut e, 0, 9, None);
+        e.add_next_occurrence();
+        assert_eq!(e.doc().unwrap().content.selection().as_deref(), Some("uno"), "⌘D sin selección: la palabra");
+        e.add_next_occurrence();
+        e.add_next_occurrence();
+        assert_eq!(e.doc().unwrap().extra.len(), 2);
+        for c in "dos".chars() {
+            e.perform(Action::Edit(Edit::Insert(c)));
+        }
+        assert_eq!(text(&e), "let a = dos;\nlet b = dos + dos;\n");
+        e.perform(Action::Move(Motion::Left));
+        e.perform(Action::Edit(Edit::Backspace));
+        assert_eq!(text(&e), "let a = ds;\nlet b = ds + ds;\n");
+        e.perform(Action::Edit(Edit::Insert('(')));
+        assert_eq!(text(&e), "let a = d(s;\nlet b = d(s + d(s;\n");
+        e.undo();
+        assert!(e.doc().unwrap().extra.is_empty(), "deshacer vuelve a un cursor");
+        // ⌘⇧L y pegar una línea en cada cursor.
+        let (mut f, dir2) = editor_con("x, x, x\n", "n.rs");
+        at(&mut f, 0, 0, None);
+        f.select_all_occurrences();
+        assert_eq!(f.doc().unwrap().extra.len(), 2);
+        f.perform(Action::Edit(Edit::Paste(std::sync::Arc::new("1\n2\n3\n".into()))));
+        assert_eq!(text(&f), "1, 2, 3\n");
+        assert!(f.single_cursor());
+        assert!(!f.single_cursor());
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_dir_all(dir2);
     }
 
     #[test]

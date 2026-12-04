@@ -186,3 +186,90 @@ impl<'a> From<Squiggles<'a>> for Element<'a, Message> {
         Element::new(s)
     }
 }
+
+/// Los cursores de más del multicursor (el `text_editor` de iced solo dibuja uno): su
+/// selección y una barra donde escriben.
+pub struct Carets<'a> {
+    content: &'a Content,
+    cursors: &'a [iced::widget::text_editor::Cursor],
+    left: f32,
+    top: f32,
+    caret: Color,
+    selection: Color,
+}
+
+impl<'a> Carets<'a> {
+    pub fn new(content: &'a Content, cursors: &'a [iced::widget::text_editor::Cursor], left: f32, top: f32, caret: Color, selection: Color) -> Self {
+        Carets { content, cursors, left, top, caret, selection }
+    }
+}
+
+impl<'a> Widget<Message, iced::Theme, iced::Renderer> for Carets<'a> {
+    fn size(&self) -> Size<Length> {
+        Size::new(Length::Fill, Length::Fill)
+    }
+
+    fn layout(&mut self, _tree: &mut Tree, _renderer: &iced::Renderer, limits: &layout::Limits) -> layout::Node {
+        layout::Node::new(limits.max())
+    }
+
+    fn draw(&self, _tree: &Tree, renderer: &mut iced::Renderer, _theme: &iced::Theme, _style: &renderer::Style, layout: Layout<'_>, _cursor: mouse::Cursor, _viewport: &Rectangle) {
+        use iced::advanced::Renderer as _;
+        let bounds = layout.bounds();
+        let mut quads: Vec<(Rectangle, Color)> = Vec::new();
+        self.content.with_editor(|e| {
+            for run in e.buffer().layout_runs() {
+                let line = run.line_i;
+                let first = run.glyphs.first().map_or(0, |g| g.start);
+                let last = run.glyphs.last().map_or(0, |g| g.end);
+                let x_of = |b: usize| run.glyphs.iter().find(|g| g.start <= b && b < g.end).map(|g| g.x);
+                for c in self.cursors {
+                    let p = c.position;
+                    // La barra, en la fila que tiene ese byte (o al final de la última).
+                    if p.line == line {
+                        let x = x_of(p.column).or_else(|| (p.column >= last && p.column >= first).then_some(run.line_w));
+                        if let Some(x) = x {
+                            quads.push((Rectangle { x, y: run.line_top, width: 2.0, height: run.line_height }, self.caret));
+                        }
+                    }
+                    let Some(a) = c.selection.filter(|a| *a != p) else { continue };
+                    let (s, e) = if (a.line, a.column) < (p.line, p.column) { (a, p) } else { (p, a) };
+                    if line < s.line || line > e.line {
+                        continue;
+                    }
+                    let from = if line == s.line { s.column } else { 0 };
+                    let to = if line == e.line { e.column } else { usize::MAX };
+                    let mut x0 = f32::MAX;
+                    let mut x1 = f32::MIN;
+                    for g in run.glyphs {
+                        if g.end > from && g.start < to {
+                            x0 = x0.min(g.x);
+                            x1 = x1.max(g.x + g.w);
+                        }
+                    }
+                    if line < e.line && from >= last {
+                        // Línea vacía o el salto de línea: un trocito.
+                        x0 = x0.min(run.line_w);
+                        x1 = x1.max(run.line_w + 6.0);
+                    }
+                    if x0 < x1 {
+                        quads.push((Rectangle { x: x0, y: run.line_top, width: x1 - x0, height: run.line_height }, self.selection));
+                    }
+                }
+            }
+        });
+        for (r, color) in quads {
+            let r = Rectangle { x: bounds.x + self.left + r.x, y: bounds.y + self.top + r.y, ..r };
+            if r.y > bounds.y + bounds.height || r.y + r.height < bounds.y {
+                continue;
+            }
+            renderer.fill_quad(renderer::Quad { bounds: r, ..Default::default() }, color);
+        }
+    }
+}
+
+impl<'a> From<Carets<'a>> for Element<'a, Message> {
+    fn from(c: Carets<'a>) -> Self {
+        Element::new(c)
+    }
+}

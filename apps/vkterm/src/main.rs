@@ -680,6 +680,13 @@ impl App {
             if let Some(cmd) = editor_shortcut(&ev) {
                 return Routed::Capture(vec![Message::Run(cmd)]);
             }
+            let several = match focus.and_then(|p| self.views.get(&p)) {
+                Some(View::Editor(ed)) => ed.doc().is_some_and(|d| !d.extra.is_empty()),
+                _ => false,
+            };
+            if several && ev.code == Code::Escape && ev.mods.minus(Mods::LOCKS).is_empty() {
+                return Routed::Capture(vec![Message::Run(Command::EditorSingleCursor)]);
+            }
             // ⌘X sin selección corta la línea; con selección, lo hace el editor.
             let x = ev.mods.minus(Mods::LOCKS) == Mods::SUPER && ev.unshifted.or(ev.code.base_layout_char()) == Some('x');
             let empty = match focus.and_then(|p| self.views.get(&p)) {
@@ -1728,7 +1735,10 @@ impl App {
             | Command::EditorCopyLineUp
             | Command::EditorCopyLineDown
             | Command::EditorDocStart
-            | Command::EditorDocEnd => {
+            | Command::EditorDocEnd
+            | Command::EditorAddNextOccurrence
+            | Command::EditorSelectAllOccurrences
+            | Command::EditorSingleCursor => {
                 let Some(p) = self.ide_editor_pane() else { return Task::none() };
                 let Some(View::Editor(ed)) = self.views.get_mut(&p) else { return Task::none() };
                 let mut task = Task::none();
@@ -1749,6 +1759,11 @@ impl App {
                     Command::EditorCopyLineUp => ed.duplicate_lines(false),
                     Command::EditorCopyLineDown => ed.duplicate_lines(true),
                     Command::EditorDocStart => ed.perform(text_editor::Action::Move(text_editor::Motion::DocumentStart)),
+                    Command::EditorAddNextOccurrence => ed.add_next_occurrence(),
+                    Command::EditorSelectAllOccurrences => ed.select_all_occurrences(),
+                    Command::EditorSingleCursor => {
+                        ed.single_cursor();
+                    }
                     _ => ed.perform(text_editor::Action::Move(text_editor::Motion::DocumentEnd)),
                 }
                 let fx = self.model.get_mut().focus_pane(p);
@@ -2478,6 +2493,10 @@ impl App {
                 spans.sort_by_key(|s| s.2 == self.severity_color(lsp::Severity::Error));
                 let numbers = gutter::Gutter::new(&d.content, self.font, self.font_size, self.cell().0, TOP, line_no, current_no, ui.editor_bg).marks(marks);
                 let mut layers = stack![editor, gutter::Squiggles::new(&d.content, spans, LEFT, TOP)];
+                if !d.extra.is_empty() {
+                    let sel = Color { a: 0.55, ..ui.selection_bg };
+                    layers = layers.push(gutter::Carets::new(&d.content, &d.extra, LEFT, TOP, ui.editor_fg, sel));
+                }
                 if let Some((_, h)) = self.hover.as_ref().filter(|(hp, _)| *hp == p) {
                     let shown: String = h.lines().take(14).collect::<Vec<_>>().join("\n");
                     let card = container(text(shown).size(self.font_size - 1.0).font(self.font).color(ui.quick_fg))
@@ -2728,6 +2747,8 @@ fn all_commands() -> Vec<Command> {
         Command::GoToSymbol,
         Command::EditorGotoLine,
         Command::EditorReplace,
+        Command::EditorAddNextOccurrence,
+        Command::EditorSelectAllOccurrences,
         Command::EditorPrevTab,
         Command::EditorNextTab,
         Command::ZoomPane,
@@ -2788,6 +2809,8 @@ fn editor_shortcut(ev: &KeyEvent) -> Option<Command> {
         (m, _, Some('[')) if m == cmd => Command::EditorOutdent,
         (m, _, Some('g')) if m == ctrl => Command::EditorGotoLine,
         (m, _, Some('f')) if m == cmd | alt => Command::EditorReplace,
+        (m, _, Some('d')) if m == cmd => Command::EditorAddNextOccurrence,
+        (m, _, Some('l')) if m == cmd | shift => Command::EditorSelectAllOccurrences,
         _ => return None,
     })
 }
