@@ -123,6 +123,8 @@ pub enum Command {
     EditorNextTab,
     /// ⌥⌘F: reemplazar en el archivo.
     EditorReplace,
+    /// Reemplazar en todos los archivos de la carpeta (pregunta antes).
+    ReplaceInFiles,
     /// ⌘G / ⌘⇧G: siguiente o anterior coincidencia de la búsqueda (la abre con la última).
     FindNext,
     FindPrev,
@@ -242,6 +244,7 @@ impl Command {
             EditorNextTab => "Editor: pestaña siguiente".into(),
             EditorReplace => "Editor: reemplazar en el archivo…".into(),
             FindNext => "Buscar: siguiente coincidencia".into(),
+            ReplaceInFiles => "Buscar: reemplazar en los archivos…".into(),
             FindPrev => "Buscar: coincidencia anterior".into(),
             EditorAddNextOccurrence => "Editor: añadir la siguiente aparición (multicursor)".into(),
             EditorSelectAllOccurrences => "Editor: seleccionar todas las apariciones".into(),

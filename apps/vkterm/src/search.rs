@@ -50,6 +50,28 @@ pub fn search(root: &Path, query: &str, limit: usize) -> Vec<Hit> {
     hits
 }
 
+/// Los archivos de la carpeta que contienen `query` tal cual (distinguiendo mayúsculas).
+pub fn files_with(root: &Path, query: &str) -> Vec<PathBuf> {
+    if query.is_empty() {
+        return Vec::new();
+    }
+    let mut cmd = if program_exists("rg") {
+        let rg = ["/opt/homebrew/bin/rg", "/usr/local/bin/rg", "/usr/bin/rg"].into_iter().find(|p| Path::new(p).exists()).unwrap_or("rg");
+        let mut c = Command::new(rg);
+        c.args(["--files-with-matches", "--color", "never", "--case-sensitive", "--fixed-strings", "--"]).arg(query).arg(".");
+        c
+    } else {
+        let mut c = Command::new("grep");
+        c.args(["-rlI", "--exclude-dir=.git", "--exclude-dir=node_modules", "--exclude-dir=target", "-F", "--"]).arg(query).arg(".");
+        c
+    };
+    cmd.current_dir(root).stderr(Stdio::null()).stdin(Stdio::null());
+    let Ok(out) = cmd.output() else { return Vec::new() };
+    let mut files: Vec<PathBuf> = String::from_utf8_lossy(&out.stdout).lines().map(|l| root.join(l.trim_start_matches("./"))).collect();
+    files.sort();
+    files
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -64,6 +86,8 @@ mod tests {
         assert_eq!(hits[0].line, 2);
         assert!(hits[0].path.ends_with("src/a.rs"));
         assert!(search(&dir, "x", 10).is_empty(), "consulta demasiado corta");
+        assert_eq!(files_with(&dir, "buscame"), vec![dir.join("src/a.rs")]);
+        assert!(files_with(&dir, "BUSCAME").is_empty(), "distingue mayúsculas");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

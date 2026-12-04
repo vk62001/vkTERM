@@ -136,6 +136,7 @@ impl Keymap {
         add(code(Mods::SHIFT, Code::F(3)), Command::FindPrev, When::Always);
         add(ch(m | Mods::SHIFT, 'p'), Command::CommandPalette, When::Always);
         add(ch(m | Mods::SHIFT, 'f'), Command::SearchFiles, When::Ide);
+        add(ch(m | Mods::SHIFT, 'h'), Command::ReplaceInFiles, When::Ide);
         add(ch(Mods::CTRL | Mods::SHIFT, 'g'), Command::GitChanges, When::Ide);
         add(ch(m | Mods::SHIFT, 'e'), Command::ShowExplorer, When::Ide);
         add(ch(m, 'p'), Command::QuickOpen, When::Ide);

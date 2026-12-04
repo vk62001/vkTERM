@@ -46,6 +46,9 @@ pub enum PromptAction {
     /// ⌥⌘F: qué buscar y, después, con qué reemplazarlo.
     ReplaceFind,
     ReplaceWith(String),
+    /// «Buscar: reemplazar en los archivos…»: qué buscar y con qué reemplazarlo.
+    ReplaceFilesFind,
+    ReplaceFilesWith(String),
     /// ⌘K ⌘R: archivo y posición (columna UTF-16) del símbolo.
     RenameSymbol(PathBuf, usize, usize),
 }
@@ -163,6 +166,89 @@ impl App {
         self.prompt("Reemplazar en el archivo: buscar", sel, PromptAction::ReplaceFind)
     }
 
+    /// «Buscar: reemplazar en los archivos…»: pregunta qué buscar (la selección, si hay).
+    pub(crate) fn replace_in_files_prompt(&mut self) -> Task<Message> {
+        if self.ide_folder().is_none() {
+            self.note("Reemplazar en los archivos necesita una carpeta abierta como IDE");
+            return Task::none();
+        }
+        let sel = self.ide_editor_pane().and_then(|p| match self.views.get(&p) {
+            Some(View::Editor(ed)) => ed.doc().and_then(|d| d.content.selection()).filter(|s| !s.contains('\n')),
+            _ => None,
+        });
+        self.prompt("Reemplazar en los archivos: buscar (distingue mayúsculas)", sel.unwrap_or_default(), PromptAction::ReplaceFilesFind)
+    }
+
+    /// Cuenta dónde aparece y pide confirmación: en el disco y en los archivos abiertos.
+    fn ask_replace_in_files(&mut self, find: String, with: String) {
+        let Some(root) = self.ide_folder() else { return };
+        let mut files = search::files_with(&root, &find);
+        for v in self.views.values() {
+            if let View::Editor(ed) = v {
+                for d in ed.docs.iter().filter(|d| d.path.starts_with(&root) && d.content.text().contains(&find)) {
+                    if !files.contains(&d.path) {
+                        files.push(d.path.clone());
+                    }
+                }
+            }
+        }
+        let n: usize = files.iter().map(|f| self.text_of(f).map_or(0, |t| t.matches(&find).count())).sum();
+        if n == 0 {
+            self.note(format!("«{find}» no aparece en la carpeta"));
+            return;
+        }
+        let text = format!(
+            "¿Reemplazar {n} {} de «{find}» por «{with}» en {} {}? Los archivos abiertos se deshacen con ⌘Z; los demás se guardan ya.",
+            if n == 1 { "aparición" } else { "apariciones" },
+            files.len(),
+            if files.len() == 1 { "archivo" } else { "archivos" },
+        );
+        self.dialog = Some(crate::Dialog { text, confirm: "Reemplazar".into(), action: crate::DialogAction::ReplaceInFiles(find, with, files) });
+    }
+
+    /// El texto de un archivo: el del editor si está abierto (con lo no guardado), si no el del disco.
+    fn text_of(&self, path: &Path) -> Option<String> {
+        for v in self.views.values() {
+            if let View::Editor(ed) = v {
+                if let Some(d) = ed.docs.iter().find(|d| d.path == path) {
+                    return Some(d.content.text());
+                }
+            }
+        }
+        std::fs::read_to_string(path).ok()
+    }
+
+    pub(crate) fn replace_in_files(&mut self, find: &str, with: &str, files: &[PathBuf]) {
+        let (mut done, mut total, mut errors) = (0, 0, Vec::new());
+        for f in files {
+            let Some(old) = self.text_of(f) else { continue };
+            let n = old.matches(find).count();
+            if n == 0 {
+                continue;
+            }
+            let new = old.replace(find, with);
+            let mut in_editor = false;
+            for v in self.views.values_mut() {
+                if let View::Editor(ed) = v {
+                    in_editor |= ed.set_text_of(f, &new);
+                }
+            }
+            if !in_editor {
+                if let Err(e) = crate::config::write_atomic(f, &new) {
+                    errors.push(format!("{}: {e}", f.display()));
+                    continue;
+                }
+            }
+            done += 1;
+            total += n;
+        }
+        self.refresh_explorers();
+        self.note(match errors.first() {
+            Some(e) => format!("Reemplazadas {total} en {done} archivos; falló {e}"),
+            None => format!("Reemplazadas {total} apariciones en {done} {}", if done == 1 { "archivo" } else { "archivos" }),
+        });
+    }
+
     /// ⌃G «Editor: ir a la línea…».
     pub(crate) fn goto_line_prompt(&mut self) -> Task<Message> {
         let p = self.ide_editor_pane();
@@ -183,6 +269,16 @@ impl App {
                 return self.prompt(&format!("Reemplazar «{find}» con"), String::new(), PromptAction::ReplaceWith(find));
             }
             PromptAction::ReplaceFind => return self.refocus(),
+            PromptAction::ReplaceFilesFind if !p.value.is_empty() => {
+                let find = p.value.clone();
+                return self.prompt(&format!("Reemplazar «{find}» en todos los archivos con"), String::new(), PromptAction::ReplaceFilesWith(find));
+            }
+            PromptAction::ReplaceFilesFind => return self.refocus(),
+            PromptAction::ReplaceFilesWith(find) => {
+                let (find, with) = (find.clone(), p.value.clone());
+                self.ask_replace_in_files(find, with);
+                return Task::none();
+            }
             PromptAction::RenameSymbol(path, line, col) => {
                 let name = p.value.trim().to_string();
                 if !name.is_empty() {
@@ -228,7 +324,7 @@ impl App {
                 }),
                 PromptAction::NewFolder(d) => files::create_dir(&root, d, &p.value).map(|f| format!("Creada {}", f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())),
                 PromptAction::Rename(path) => files::rename(&root, path, &p.value).map(|f| format!("Renombrado a {}", f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())),
-                PromptAction::GotoLine(_) | PromptAction::ReplaceFind | PromptAction::ReplaceWith(_) | PromptAction::RenameSymbol(..) => Ok(String::new()),
+                PromptAction::GotoLine(_) | PromptAction::ReplaceFind | PromptAction::ReplaceWith(_) | PromptAction::ReplaceFilesFind | PromptAction::ReplaceFilesWith(_) | PromptAction::RenameSymbol(..) => Ok(String::new()),
             }
         };
         match result {

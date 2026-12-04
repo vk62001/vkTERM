@@ -158,6 +158,8 @@ enum DialogAction {
     ScmDiscard(PathBuf, Vec<scm::Change>),
     ScmCommitAll(PaneId),
     ScmAbort(PathBuf, String),
+    /// Buscar, reemplazo y los archivos donde aparece.
+    ReplaceInFiles(String, String, Vec<PathBuf>),
 }
 
 struct Dialog {
@@ -995,6 +997,10 @@ impl App {
                         self.apply(fx)
                     }
                     DialogAction::Quit => self.quit(),
+                    DialogAction::ReplaceInFiles(find, with, files) => {
+                        self.replace_in_files(&find, &with, &files);
+                        self.refocus()
+                    }
                     DialogAction::CloseWindow(w) => {
                         let fx = self.model.get_mut().close_window(w);
                         self.apply(fx)
@@ -1815,6 +1821,7 @@ impl App {
                 self.apply(fx)
             }
             Command::EditorReplace => self.replace_prompt(),
+            Command::ReplaceInFiles => self.replace_in_files_prompt(),
             Command::EditorGotoLine => {
                 if self.ide_editor_pane().and_then(|p| match self.views.get(&p) {
                     Some(View::Editor(ed)) => ed.doc().map(|d| d.path.clone()),
@@ -2847,6 +2854,7 @@ fn all_commands() -> Vec<Command> {
         Command::GoToSymbol,
         Command::EditorGotoLine,
         Command::EditorReplace,
+        Command::ReplaceInFiles,
         Command::FindNext,
         Command::FindPrev,
         Command::ToggleAutosave,

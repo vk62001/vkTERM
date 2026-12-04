@@ -80,6 +80,7 @@ pub fn command(name: &str) -> Option<Command> {
         "paste" => Command::Paste,
         "select-all" => Command::SelectAll,
         "autosave" => Command::ToggleAutosave,
+        "replace-files" => Command::ReplaceInFiles,
         "font-bigger" => Command::FontBigger,
         "font-smaller" => Command::FontSmaller,
         "scroll-up" => Command::ScrollPageUp,
