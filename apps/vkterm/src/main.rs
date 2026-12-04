@@ -223,8 +223,20 @@ pub struct App {
     zoomed: Option<PaneId>,
 }
 
+/// `Font::with_name` pide un nombre `'static`: uno por familia (la lista de fuentes las va
+/// probando al moverse, no hay que perder memoria en cada paso).
 fn leak_font(name: &str) -> Font {
-    Font::with_name(Box::leak(name.to_string().into_boxed_str()))
+    static NAMES: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+    let mut names = NAMES.lock().unwrap_or_else(|e| e.into_inner());
+    let n = match names.iter().find(|n| **n == name) {
+        Some(n) => *n,
+        None => {
+            let n: &'static str = Box::leak(name.to_string().into_boxed_str());
+            names.push(n);
+            n
+        }
+    };
+    Font::with_name(n)
 }
 
 fn main() -> iced::Result {
@@ -892,6 +904,7 @@ impl App {
                     pal.set_query(q);
                 }
                 self.preview_theme();
+                self.preview_font();
                 Task::none()
             }
             Message::PaletteMove(d) => {
@@ -899,6 +912,7 @@ impl App {
                     pal.move_by(d);
                 }
                 self.preview_theme();
+                self.preview_font();
                 Task::none()
             }
             Message::PaletteClick(i) => {
@@ -909,8 +923,13 @@ impl App {
             }
             Message::PaletteAccept => self.accept_palette(),
             Message::PaletteClose => {
-                if let Some(id) = self.palette.take().and_then(|p| p.revert_theme) {
-                    self.set_theme(&id, false);
+                if let Some(p) = self.palette.take() {
+                    if let Some(id) = p.revert_theme {
+                        self.set_theme(&id, false);
+                    }
+                    if let Some(f) = p.revert_font {
+                        self.set_font(&f, false);
+                    }
                 }
                 self.refocus()
             }
@@ -1585,7 +1604,15 @@ impl App {
                     .into_iter()
                     .map(|f| Item { detail: if f == self.settings.font_family { "actual".into() } else { String::new() }, label: f.clone(), pick: Pick::Font(f) })
                     .collect();
-                self.open_palette(Kind::Fonts, items)
+                let task = self.open_palette(Kind::Fonts, items);
+                let current = self.settings.font_family.clone();
+                if let Some(p) = self.palette.as_mut() {
+                    p.revert_font = Some(current.clone());
+                    if let Some(i) = p.shown.iter().position(|(i, _)| p.items[*i].pick == Pick::Font(current.clone())) {
+                        p.selected = i;
+                    }
+                }
+                task
             }
             Command::Save => {
                 if let Some(p) = self.ide_editor_pane() {
@@ -1923,6 +1950,25 @@ impl App {
         iced::widget::operation::focus(id)
     }
 
+    /// Con la lista de fuentes abierta, la elegida se ve al momento (terminal, editor, margen).
+    fn preview_font(&mut self) {
+        let pick = self.palette.as_ref().filter(|p| p.kind == Kind::Fonts).and_then(|p| p.current()).map(|i| i.pick.clone());
+        if let Some(Pick::Font(f)) = pick {
+            self.set_font(&f, false);
+        }
+    }
+
+    /// Cambia la fuente monoespaciada. La celda del terminal se vuelve a medir y los
+    /// terminales se recolocan con el ancho nuevo en el siguiente dibujo.
+    fn set_font(&mut self, family: &str, save: bool) {
+        self.font = leak_font(family);
+        self.cell.set(None);
+        if save {
+            self.settings.font_family = family.to_string();
+            self.settings.save();
+        }
+    }
+
     fn preview_theme(&mut self) {
         let pick = self.palette.as_ref().filter(|p| p.kind == Kind::Themes).and_then(|p| p.current()).map(|i| i.pick.clone());
         if let Some(Pick::Theme(id)) = pick {
@@ -1958,10 +2004,8 @@ impl App {
                 Task::none()
             }
             Some(Pick::Font(f)) => {
-                self.font = leak_font(&f);
-                self.settings.font_family = f;
-                self.settings.save();
-                self.cell.set(None);
+                self.set_font(&f, true);
+                self.note(format!("Fuente: {f}"));
                 Task::none()
             }
             Some(Pick::OpenFolder(f)) => {

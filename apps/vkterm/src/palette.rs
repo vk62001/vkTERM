@@ -75,11 +75,13 @@ pub struct Palette {
     pub input: iced::widget::Id,
     /// Tema que había al abrir el selector de temas (se vuelve a él si se cancela).
     pub revert_theme: Option<String>,
+    /// La fuente de antes, para volver a ella con Esc (la lista la va probando).
+    pub revert_font: Option<String>,
 }
 
 impl Palette {
     pub fn new(kind: Kind, items: Vec<Item>) -> Palette {
-        let mut p = Palette { kind, query: String::new(), items, shown: Vec::new(), selected: 0, input: iced::widget::Id::unique(), revert_theme: None };
+        let mut p = Palette { kind, query: String::new(), items, shown: Vec::new(), selected: 0, input: iced::widget::Id::unique(), revert_theme: None, revert_font: None };
         p.filter();
         p
     }
@@ -143,48 +145,52 @@ pub fn project_files(root: &Path, limit: usize) -> Vec<PathBuf> {
 
 /// Fuentes monoespaciadas conocidas que están instaladas.
 pub fn installed_monospace_fonts() -> Vec<String> {
-    const KNOWN: &[(&str, &str)] = &[
-        ("Menlo", "Menlo"),
-        ("SF Mono", "SFNSMono"),
-        ("Monaco", "Monaco"),
-        ("Courier New", "Courier New"),
-        ("JetBrains Mono", "JetBrainsMono"),
-        ("Fira Code", "FiraCode"),
-        ("Fira Mono", "FiraMono"),
-        ("Hack", "Hack-"),
-        ("Source Code Pro", "SourceCodePro"),
-        ("Cascadia Code", "CascadiaCode"),
-        ("Cascadia Mono", "CascadiaMono"),
-        ("IBM Plex Mono", "IBMPlexMono"),
-        ("Iosevka", "Iosevka"),
-        ("MesloLGS NF", "MesloLGS"),
-        ("Roboto Mono", "RobotoMono"),
-        ("Ubuntu Mono", "UbuntuMono"),
-        ("Inconsolata", "Inconsolata"),
-        ("Victor Mono", "VictorMono"),
-        ("Anonymous Pro", "Anonymous"),
-        ("Geist Mono", "GeistMono"),
-    ];
-    let mut dirs = vec![PathBuf::from("/System/Library/Fonts"), PathBuf::from("/Library/Fonts"), PathBuf::from("/System/Library/Fonts/Supplemental")];
-    if let Some(h) = std::env::var_os("HOME") {
-        dirs.push(PathBuf::from(h).join("Library/Fonts"));
-    }
-    let mut files = Vec::new();
-    for d in dirs {
-        if let Ok(rd) = std::fs::read_dir(d) {
-            files.extend(rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().replace(' ', "")));
-        }
-    }
-    KNOWN
-        .iter()
-        .filter(|(name, file)| *name == "Menlo" || files.iter().any(|f| f.starts_with(&file.replace(' ', ""))))
-        .map(|(n, _)| n.to_string())
-        .collect()
+    // Las familias que de verdad conoce cosmic-text (las que resuelve Font::with_name): antes
+    // se adivinaban por el nombre del archivo y una que no coincidía caía en otra sin avisar.
+    // La marca «monoespaciada» de las fuentes no es fiable (Monaco no la lleva y alguna de
+    // mapa de bits sí): entra la familia si la propia fuente tiene «i» y «M» y miden lo mismo.
+    let mut fs = iced::advanced::graphics::text::font_system().write().unwrap_or_else(|e| e.into_inner());
+    let db = fs.raw().db();
+    let mut v: Vec<String> = db
+        .faces()
+        .filter(|f| f.style == ttf_style_normal() && !f.families.is_empty())
+        .filter(|f| {
+            db.with_face_data(f.id, |data, index| {
+                let face = ttf_parser::Face::parse(data, index).ok()?;
+                let adv = |c: char| face.glyph_index(c).and_then(|g| face.glyph_hor_advance(g));
+                Some(matches!((adv('i'), adv('M'), adv('0')), (Some(i), Some(m), Some(z)) if i == m && m == z && m > 0))
+            })
+            .flatten()
+            .unwrap_or(false)
+        })
+        .map(|f| f.families[0].0.clone())
+        .filter(|n| !n.starts_with('.') && !n.is_empty())
+        .collect();
+    v.sort_by_key(|n| n.to_lowercase());
+    v.dedup();
+    v
+}
+
+fn ttf_style_normal() -> iced::advanced::graphics::text::cosmic_text::fontdb::Style {
+    iced::advanced::graphics::text::cosmic_text::fontdb::Style::Normal
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fuentes_monoespaciadas_reales() {
+        let fonts = installed_monospace_fonts();
+        eprintln!("{} fuentes: {fonts:?}", fonts.len());
+        assert!(fonts.iter().any(|f| f == "Menlo"), "{fonts:?}");
+        // Cada familia de la lista cambia de verdad la medida de la celda respecto a otra.
+        let w = |f: &str| crate::term_view::measure_cell(crate::leak_font(f), 13.0).0;
+        for f in &fonts {
+            eprintln!("{f}: {:.3}", w(f));
+        }
+        assert_ne!(w("Menlo"), w("Courier New"), "Courier New y Menlo no miden igual");
+    }
 
     #[test]
     fn filtra_y_mueve_la_seleccion() {
