@@ -16,6 +16,8 @@ use vkterm_term::key::{Action, Code, KeyEvent, Mods};
 
 pub type PaneId = u64;
 pub type TabId = u64;
+/// Ventana de la app (0 la primera). Cada pestaña es de una ventana.
+pub type WinId = u32;
 
 /// Qué es cada panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -97,6 +99,8 @@ pub enum Command {
     GitCommit,
     GitPush,
     GitPull,
+    /// ⌘⇧N: una ventana nueva con un terminal.
+    NewWindow,
     GitUnstageAll,
     /// Bajar y luego subir.
     GitSync,
@@ -174,6 +178,7 @@ impl Command {
             GitCommit => "Git: confirmar (commit)…".into(),
             GitPush => "Git: subir (push)".into(),
             GitPull => "Git: bajar (pull)".into(),
+            NewWindow => "Nueva ventana".into(),
             GitUnstageAll => "Git: quitar todos los cambios preparados".into(),
             GitSync => "Git: sincronizar (pull y push)".into(),
             GitFetch => "Git: traer las ramas remotas (fetch)".into(),
@@ -211,6 +216,9 @@ pub enum Effect {
     /// Órdenes que ejecuta la app con el panel que tiene el foco.
     Ui(Command),
     Notice(String),
+    /// Abrir o cerrar la ventana del sistema de una ventana del modelo.
+    OpenWindow(WinId),
+    CloseWindow(WinId),
     Quit,
 }
 
@@ -282,6 +290,7 @@ pub struct Tab {
     pub id: TabId,
     pub mode: Mode,
     pub focus: PaneId,
+    pub window: WinId,
 }
 
 impl Tab {
@@ -322,6 +331,10 @@ pub struct Model {
     /// Paneles de terminal con un programa vivo.
     live: std::collections::HashSet<PaneId>,
     pending: Option<Chord>,
+    /// La ventana activa (la de la pestaña activa) y la pestaña que recuerda cada una.
+    pub window: WinId,
+    next_window: WinId,
+    last_active: std::collections::HashMap<WinId, TabId>,
 }
 
 /// Qué hacer con una tecla.
@@ -340,7 +353,89 @@ pub enum KeyResult {
 
 impl Model {
     pub fn new(keymap: Keymap) -> Model {
-        Model { tabs: Vec::new(), active: 0, keymap, next_id: 1, roles: Default::default(), live: Default::default(), pending: None }
+        Model {
+            tabs: Vec::new(),
+            active: 0,
+            keymap,
+            next_id: 1,
+            roles: Default::default(),
+            live: Default::default(),
+            pending: None,
+            window: 0,
+            next_window: 1,
+            last_active: Default::default(),
+        }
+    }
+
+    /// La pestaña activa pasa a ser `i` (y su ventana, la activa).
+    pub fn set_active(&mut self, i: usize) {
+        if let Some(t) = self.tabs.get(i) {
+            self.active = i;
+            self.window = t.window;
+            self.last_active.insert(t.window, t.id);
+        }
+    }
+
+    /// Las pestañas de una ventana, en orden.
+    pub fn tabs_of(&self, w: WinId) -> Vec<usize> {
+        (0..self.tabs.len()).filter(|&i| self.tabs[i].window == w).collect()
+    }
+
+    /// La pestaña que se ve en una ventana.
+    pub fn active_of(&self, w: WinId) -> Option<usize> {
+        let own = self.tabs_of(w);
+        self.last_active.get(&w).and_then(|id| own.iter().copied().find(|&i| self.tabs[i].id == *id)).or(own.first().copied())
+    }
+
+    /// Las ventanas con alguna pestaña.
+    pub fn windows(&self) -> Vec<WinId> {
+        let mut v: Vec<WinId> = Vec::new();
+        for t in &self.tabs {
+            if !v.contains(&t.window) {
+                v.push(t.window);
+            }
+        }
+        v
+    }
+
+    /// El sistema dio el foco a otra ventana.
+    pub fn set_window(&mut self, w: WinId) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        if let Some(i) = self.active_of(w) {
+            if i != self.active || self.window != w {
+                self.set_active(i);
+                self.focused(&mut fx);
+            }
+        }
+        fx
+    }
+
+    /// Las pestañas que se crean a partir de ahora van a la ventana `w` (reabrir la sesión).
+    pub fn use_window(&mut self, w: WinId) {
+        self.window = w;
+        self.next_window = self.next_window.max(w + 1);
+    }
+
+    /// Clic en una pestaña.
+    pub fn select_tab(&mut self, i: usize) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        if i < self.tabs.len() && i != self.active {
+            self.set_active(i);
+            self.focused(&mut fx);
+        }
+        fx
+    }
+
+    /// El botón de cerrar de una ventana: se cierran sus pestañas.
+    pub fn close_window(&mut self, w: WinId) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        while let Some(&i) = self.tabs_of(w).first() {
+            self.close_tab(i, &mut fx);
+            if fx.contains(&Effect::Quit) {
+                break;
+            }
+        }
+        fx
     }
 
     fn id(&mut self) -> u64 {
@@ -390,9 +485,10 @@ impl Model {
     fn open_tab(&mut self, cwd: Cwd, fx: &mut Vec<Effect>) {
         let pane = self.new_pane(Role::Terminal);
         let id = self.id();
-        let at = if self.tabs.is_empty() { 0 } else { self.active + 1 };
-        self.tabs.insert(at, Tab { id, mode: Mode::Terminal(Layout::Pane(pane)), focus: pane });
-        self.active = at;
+        // Detrás de la activa si es de esta ventana; si no (ventana nueva), al final.
+        let at = if self.tabs.get(self.active).is_some_and(|t| t.window == self.window) { self.active + 1 } else { self.tabs.len() };
+        self.tabs.insert(at, Tab { id, mode: Mode::Terminal(Layout::Pane(pane)), focus: pane, window: self.window });
+        self.set_active(at);
         self.live.insert(pane);
         fx.push(Effect::Spawn { pane, role: Role::Terminal, cwd });
         fx.push(Effect::FocusChanged { pane });
@@ -406,8 +502,8 @@ impl Model {
         let panes = layout.panes();
         let focus = panes[focus.min(panes.len() - 1)];
         let id = self.id();
-        self.tabs.push(Tab { id, mode: Mode::Terminal(layout), focus });
-        self.active = self.tabs.len() - 1;
+        self.tabs.push(Tab { id, mode: Mode::Terminal(layout), focus, window: self.window });
+        self.set_active(self.tabs.len() - 1);
         fx.push(Effect::FocusChanged { pane: focus });
         fx
     }
@@ -482,19 +578,31 @@ impl Model {
                     self.close_tab(self.active, &mut fx);
                 }
             }
+            // Las pestañas de la ventana activa.
             Command::NextTab | Command::PrevTab => {
-                let n = self.tabs.len();
+                let own = self.tabs_of(self.window);
+                let n = own.len();
                 if n > 1 {
-                    self.active = if cmd == Command::NextTab { (self.active + 1) % n } else { (self.active + n - 1) % n };
+                    let k = own.iter().position(|&i| i == self.active).unwrap_or(0);
+                    let k = if cmd == Command::NextTab { (k + 1) % n } else { (k + n - 1) % n };
+                    self.set_active(own[k]);
                     self.focused(&mut fx);
                 }
             }
             Command::SelectTab(n) => {
-                let i = if n == 9 { self.tabs.len().saturating_sub(1) } else { n.saturating_sub(1) as usize };
-                if i < self.tabs.len() && i != self.active {
-                    self.active = i;
+                let own = self.tabs_of(self.window);
+                let k = if n == 9 { own.len().saturating_sub(1) } else { n.saturating_sub(1) as usize };
+                if let Some(&i) = own.get(k).filter(|&&i| i != self.active) {
+                    self.set_active(i);
                     self.focused(&mut fx);
                 }
+            }
+            Command::NewWindow => {
+                let w = self.next_window;
+                self.next_window += 1;
+                fx.push(Effect::OpenWindow(w));
+                self.window = w;
+                self.open_tab(Cwd::Home, &mut fx);
             }
             Command::SplitRight | Command::SplitDown => self.split(if cmd == Command::SplitRight { Axis::Row } else { Axis::Column }, &mut fx),
             Command::Close => self.close_focused(&mut fx),
@@ -554,7 +662,7 @@ impl Model {
     pub fn focus_pane(&mut self, pane: PaneId) -> Vec<Effect> {
         let mut fx = Vec::new();
         if let Some(i) = self.tab_of(pane) {
-            self.active = i;
+            self.set_active(i);
             if self.tabs[i].layout().contains(pane) {
                 self.tabs[i].focus = pane;
             }
@@ -641,9 +749,16 @@ impl Model {
             fx.push(Effect::Quit);
             return;
         }
-        if self.active >= i && self.active > 0 {
-            self.active -= 1;
-        }
+        let own = self.tabs_of(t.window);
+        let next = if own.is_empty() {
+            // Era la última de su ventana: la ventana se cierra y se pasa a otra.
+            fx.push(Effect::CloseWindow(t.window));
+            self.windows().first().and_then(|w| self.active_of(*w)).unwrap_or(0)
+        } else {
+            // La de su izquierda en la misma ventana (o la primera).
+            own.iter().rev().copied().find(|&k| k < i).unwrap_or(own[0])
+        };
+        self.set_active(next);
         self.focused(fx);
     }
 
@@ -680,13 +795,36 @@ impl Model {
     /// carpeta = un IDE: si ya está abierta, se va a esa pestaña.
     pub fn open_folder(&mut self, origin: Option<PaneId>, folder: &Path) -> Vec<Effect> {
         let mut fx = Vec::new();
-        if let Some(i) = self.tabs.iter().position(|t| t.ide().is_some_and(|ide| ide.folder == folder)) {
-            self.active = i;
-            self.focused(&mut fx);
-            fx.push(Effect::Notice(format!("{} ya estaba abierta: esta es su pestaña", folder.display())));
+        let target = origin.and_then(|p| self.tab_of(p)).filter(|i| matches!(self.tabs[*i].mode, Mode::Terminal(_)));
+        if let Some(j) = self.tabs.iter().position(|t| t.ide().is_some_and(|ide| ide.folder == folder)) {
+            let name = folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| folder.display().to_string());
+            match target {
+                // «Traer el IDE aquí»: desde una pestaña en modo terminal, el IDE se muda con
+                // todo vivo (agentes, Shell, archivos sin guardar) y aquella vuelve a su terminal.
+                Some(i) if i != j => {
+                    let Mode::Ide(mut ide) = self.tabs[j].mode.clone() else { return fx };
+                    let Mode::Terminal(here) = self.tabs[i].mode.clone() else { return fx };
+                    let (back, back_focus) = (ide.saved.clone(), ide.saved_focus);
+                    ide.saved = here;
+                    ide.saved_focus = self.tabs[i].focus;
+                    let focus = self.tabs[j].focus;
+                    self.tabs[j].mode = Mode::Terminal(back);
+                    self.tabs[j].focus = back_focus;
+                    self.tabs[i].mode = Mode::Ide(ide);
+                    self.tabs[i].focus = focus;
+                    self.set_active(i);
+                    self.focused(&mut fx);
+                    fx.push(Effect::Notice(format!("IDE de {name} traído aquí; la otra pestaña vuelve a su terminal")));
+                }
+                _ => {
+                    let here = origin.and_then(|p| self.tab_of(p)) == Some(j);
+                    self.set_active(j);
+                    self.focused(&mut fx);
+                    fx.push(Effect::Notice(if here { format!("{name} ya está abierta aquí") } else { format!("{name} ya está abierta en otra pestaña: vamos a ella") }));
+                }
+            }
             return fx;
         }
-        let target = origin.and_then(|p| self.tab_of(p)).filter(|i| matches!(self.tabs[*i].mode, Mode::Terminal(_)));
         let i = match target {
             Some(i) => i,
             None => {
@@ -715,7 +853,7 @@ impl Model {
         };
         t.mode = Mode::Ide(Box::new(ide));
         t.focus = explorer;
-        self.active = i;
+        self.set_active(i);
         self.live.insert(shell);
         fx.push(Effect::Open { pane: explorer, role: Role::Explorer, folder: folder.to_path_buf() });
         fx.push(Effect::Open { pane: editor, role: Role::Editor, folder: folder.to_path_buf() });
@@ -927,9 +1065,9 @@ mod tests {
         assert!(!fx.iter().any(|e| matches!(e, Effect::Close { .. })));
         assert_eq!(m.focus(), Some(ide.editor));
         assert!(!m.tab().unwrap().layout().contains(ide.claude));
-        // Una carpeta = un IDE.
+        // Una carpeta = un IDE: desde fuera de la app se va a su pestaña.
         m.run(Command::NewTab);
-        let fx = m.open_folder(m.focus(), &folder);
+        let fx = m.open_folder(None, &folder);
         assert_eq!(m.active, 0);
         assert!(fx.iter().any(|e| matches!(e, Effect::Notice(_))));
         // ⌘K F devuelve el terminal de antes, intacto.
@@ -963,6 +1101,68 @@ mod tests {
         m2.reopen_tab(&Shape::Pane { cwd: None }, 9);
         assert_eq!(m2.tabs.len(), 2);
         assert_eq!(m2.active, 1);
+    }
+
+    #[test]
+    fn traer_el_ide_a_otra_pestana() {
+        let (mut m, fx) = model();
+        let a = spawned(&fx)[0];
+        m.open_folder(Some(a), Path::new("/tmp/p"));
+        let ide = m.tab().unwrap().ide().unwrap().clone();
+        m.run(Command::FocusZone(4));
+        let fx = m.run(Command::NewTab);
+        let b = spawned(&fx)[0];
+        // Desde la pestaña nueva: el IDE se muda entero y la primera vuelve a su terminal.
+        let fx = m.open_folder(Some(b), Path::new("/tmp/p"));
+        assert_eq!(m.active, 1);
+        let moved = m.tab().unwrap().ide().unwrap();
+        assert_eq!((moved.editor, moved.claude, moved.shell), (ide.editor, ide.claude, ide.shell), "los mismos paneles, vivos");
+        assert_eq!(moved.saved, Layout::Pane(b));
+        assert_eq!(m.focus(), Some(ide.claude), "conserva el foco que tenía");
+        assert_eq!(m.tabs[0].layout(), Layout::Pane(a));
+        assert!(!fx.iter().any(|e| matches!(e, Effect::Close { .. } | Effect::Spawn { .. })));
+        assert!(fx.iter().any(|e| matches!(e, Effect::Notice(n) if n.contains("traído aquí"))));
+        // Desde la Shell del propio IDE: ya está aquí.
+        let fx = m.open_folder(Some(moved.shell), Path::new("/tmp/p"));
+        assert!(fx.iter().any(|e| matches!(e, Effect::Notice(n) if n.contains("abierta aquí"))));
+        // ⌘K F en la pestaña nueva devuelve su terminal.
+        m.run(Command::CloseFolder);
+        assert_eq!(m.tab().unwrap().layout(), Layout::Pane(b));
+    }
+
+    #[test]
+    fn varias_ventanas() {
+        let (mut m, fx) = model();
+        let a = spawned(&fx)[0];
+        m.run(Command::NewTab);
+        let fx = m.run(Command::NewWindow);
+        assert_eq!(fx.first(), Some(&Effect::OpenWindow(1)));
+        let c = spawned(&fx)[0];
+        assert_eq!((m.window, m.tabs_of(0).len(), m.tabs_of(1).len()), (1, 2, 1));
+        m.run(Command::NewTab);
+        assert_eq!(m.tabs_of(1).len(), 2, "⌘T abre en la ventana activa");
+        // ⌃Tab y ⌘1 no salen de la ventana.
+        m.run(Command::NextTab);
+        assert_eq!(m.focus(), Some(c));
+        m.run(Command::SelectTab(9));
+        assert_eq!(m.window, 1);
+        // El foco del sistema vuelve a la primera: su pestaña de antes.
+        m.set_window(0);
+        assert_eq!(m.active, m.tabs_of(0)[1]);
+        m.run(Command::SelectTab(1));
+        assert_eq!(m.focus(), Some(a));
+        // Traer un IDE de una ventana a otra.
+        m.open_folder(Some(a), Path::new("/tmp/w"));
+        m.set_window(1);
+        m.open_folder(Some(c), Path::new("/tmp/w"));
+        assert!(m.tabs[m.active].ide().is_some() && m.window == 1);
+        assert_eq!(m.tabs[m.tabs_of(0)[0]].layout(), Layout::Pane(a));
+        // Cerrar la última pestaña de una ventana cierra la ventana; la app sigue.
+        let fx = m.close_window(1);
+        assert!(fx.contains(&Effect::CloseWindow(1)) && !fx.contains(&Effect::Quit));
+        assert_eq!((m.window, m.windows()), (0, vec![0]));
+        let fx = m.close_window(0);
+        assert!(fx.contains(&Effect::Quit));
     }
 
     #[test]

@@ -43,7 +43,7 @@ use iced::futures::{SinkExt, StreamExt};
 use iced::keyboard;
 use iced::widget::{Space, button, column, container, mouse_area, row, scrollable, stack, text, text_editor, text_input};
 use iced::{Alignment, Border, Color, Element, Font, Length, Padding, Point, Subscription, Task, window};
-use vkterm_model::{Command, Cwd, Effect, KeyResult, Keymap, Layout, Model, PaneId, Role, Tab};
+use vkterm_model::{Command, Cwd, Effect, KeyResult, Keymap, Layout, Model, PaneId, Role, Tab, WinId};
 use vkterm_mux::{Mux, TermId, TermSpec};
 use vkterm_term::key::{Action, Code, KeyEvent, Mods};
 use vkterm_term::mouse::{MouseEvent, MouseTracking};
@@ -114,6 +114,7 @@ pub enum Message {
     ContextMenu(PaneId, Point),
     Start(PaneId),
     CloseRequested(window::Id),
+    WindowFocused(window::Id),
     ScriptTick,
     Shot(String, window::Screenshot),
     FindQuery(String),
@@ -142,6 +143,7 @@ enum DialogAction {
     CloseDoc(PaneId, usize),
     CloseFolder,
     CloseTab,
+    CloseWindow(WinId),
     Quit,
     /// Control de código fuente: marcar como resueltos, descartar, preparar todo y
     /// confirmar, abortar la fusión.
@@ -212,6 +214,8 @@ pub struct App {
     lsp_revs: HashMap<PathBuf, u64>,
     /// Información del símbolo (⌘K ⌘I) que se muestra sobre el editor.
     hover: Option<(PaneId, String)>,
+    /// Las ventanas del sistema y la ventana del modelo que muestra cada una.
+    windows: HashMap<window::Id, WinId>,
 }
 
 fn leak_font(name: &str) -> Font {
@@ -253,19 +257,18 @@ fn main() -> iced::Result {
     }
     let _ = INITIAL_FOLDER.set(folder);
     let settings = Settings::load();
-    iced::application(App::new, App::update, App::view)
+    // Un «daemon» de iced: varias ventanas (⌘⇧N), cada una con sus pestañas.
+    iced::daemon(App::new, App::update, App::view)
         .title(App::title)
         .subscription(App::subscription)
         .theme(App::iced_theme)
-        .window(window_settings())
-        .exit_on_close_request(false)
         .default_font(leak_font(&settings.font_family))
         .run()
 }
 
 /// Tamaño y posición de la ventana; `VKTERM2_WINDOW=x,y,ancho,alto` la coloca (pruebas).
 fn window_settings() -> window::Settings {
-    let mut w = window::Settings { size: iced::Size::new(1280.0, 800.0), min_size: Some(iced::Size::new(480.0, 300.0)), ..Default::default() };
+    let mut w = window::Settings { size: iced::Size::new(1280.0, 800.0), min_size: Some(iced::Size::new(480.0, 300.0)), exit_on_close_request: false, ..Default::default() };
     if let Some(v) = std::env::var("VKTERM2_WINDOW").ok().map(|s| s.split(',').filter_map(|x| x.trim().parse::<f32>().ok()).collect::<Vec<_>>()) {
         if v.len() == 4 {
             w.position = window::Position::Specific(Point::new(v[0], v[1]));
@@ -322,6 +325,7 @@ impl App {
             lsp: lsp::Lsp::new(waker()),
             lsp_revs: HashMap::new(),
             hover: None,
+            windows: HashMap::new(),
         };
         app.patch_menu();
         if let Some(path) = std::env::var_os("VKTERM2_SCRIPT") {
@@ -333,13 +337,15 @@ impl App {
         if app.socket.is_none() {
             app.note("Ya hay otro vkTERM 2 abierto: «vkterm2 CARPETA» irá a ese");
         }
+        // La primera ventana; la sesión puede abrir más.
+        let first = app.open_window(0);
         let restored = app.restore_session();
         let had_session = restored.is_some();
         let mut tasks = match restored {
-            Some(t) => vec![t],
+            Some(t) => vec![first, t],
             None => {
                 let fx = app.model.get_mut().start(Cwd::Home);
-                vec![app.apply(fx)]
+                vec![first, app.apply(fx)]
             }
         };
         if let Some(Some(folder)) = INITIAL_FOLDER.get() {
@@ -350,14 +356,15 @@ impl App {
         (app, Task::batch(tasks))
     }
 
-    fn title(&self) -> String {
-        match self.model.borrow().tab() {
+    fn title(&self, id: window::Id) -> String {
+        let m = self.model.borrow();
+        match self.windows.get(&id).and_then(|w| m.active_of(*w)).and_then(|i| m.tabs.get(i)) {
             Some(t) => format!("{} — vkTERM", self.tab_title(t)),
             None => "vkTERM".into(),
         }
     }
 
-    fn iced_theme(&self) -> iced::Theme {
+    fn iced_theme(&self, _window: window::Id) -> iced::Theme {
         self.theme.iced()
     }
 
@@ -371,7 +378,8 @@ impl App {
                 }
             })
         });
-        let mut subs = vec![wake, window::open_events().map(|_| Message::WindowOpened), window::close_requests().map(Message::CloseRequested), iced::time::every(Duration::from_secs(3)).map(|_| Message::Tick)];
+        let focus = window::events().filter_map(|(id, e)| matches!(e, window::Event::Focused).then_some(Message::WindowFocused(id)));
+        let mut subs = vec![wake, window::open_events().map(|_| Message::WindowOpened), window::close_requests().map(Message::CloseRequested), focus, iced::time::every(Duration::from_secs(3)).map(|_| Message::Tick)];
         if self.script.is_some() && !self.shooting {
             subs.push(iced::time::every(Duration::from_millis(50)).map(|_| Message::ScriptTick));
         }
@@ -721,16 +729,11 @@ impl App {
                 Task::none()
             }
             Message::SelectTab(i) => {
-                let m = self.model.get_mut();
-                if i < m.tabs.len() && i != m.active {
-                    m.active = i;
-                    let fx = m.focus().map(|p| m.focus_pane(p)).unwrap_or_default();
-                    return self.apply(fx);
-                }
-                Task::none()
+                let fx = self.model.get_mut().select_tab(i);
+                self.apply(fx)
             }
             Message::CloseTab(i) => {
-                self.model.get_mut().active = i;
+                self.model.get_mut().set_active(i);
                 self.request_close_tab()
             }
             Message::ExplorerClick(p, path) => {
@@ -847,6 +850,10 @@ impl App {
                         self.apply(fx)
                     }
                     DialogAction::Quit => self.quit(),
+                    DialogAction::CloseWindow(w) => {
+                        let fx = self.model.get_mut().close_window(w);
+                        self.apply(fx)
+                    }
                     a => {
                         self.scm_dialog(a);
                         Task::none()
@@ -863,7 +870,26 @@ impl App {
                 fx.extend(self.model.get_mut().run(Command::StartProgram));
                 self.apply(fx)
             }
-            Message::CloseRequested(_) => self.request_quit(),
+            Message::CloseRequested(id) => {
+                let Some(&w) = self.windows.get(&id) else { return window::close(id) };
+                if self.model.borrow().windows().len() <= 1 {
+                    return self.request_quit();
+                }
+                let m = self.model.borrow();
+                let panes: Vec<PaneId> = m.tabs_of(w).iter().flat_map(|&i| m.tabs[i].all_panes()).collect();
+                drop(m);
+                let text = if self.panes_busy(&panes) { "Hay programas en marcha o archivos sin guardar en esta ventana. ¿Cerrarla igualmente?" } else { "¿Cerrar esta ventana y sus pestañas?" };
+                self.dialog = Some(Dialog { text: text.into(), confirm: "Cerrar la ventana".into(), action: DialogAction::CloseWindow(w) });
+                let fx = self.model.get_mut().set_window(w);
+                self.apply(fx)
+            }
+            Message::WindowFocused(id) => match self.windows.get(&id) {
+                Some(&w) => {
+                    let fx = self.model.get_mut().set_window(w);
+                    self.apply(fx)
+                }
+                None => Task::none(),
+            },
             Message::ScriptTick => self.script_tick(),
             Message::FindQuery(q) => {
                 if let Some(f) = self.find.as_mut() {
@@ -953,8 +979,14 @@ impl App {
             // tras un rato sin mensajes del guion, cuando ya se ha dibujado todo.
             script::Step::Shot(path) => {
                 self.shooting = true;
+                // La ventana activa.
+                let w = self.model.get_mut().window;
+                let target = self.window_id(w);
                 Task::future(tokio::time::sleep(Duration::from_millis(250)))
-                    .then(|_| window::latest().and_then(window::screenshot))
+                    .then(move |_| match target {
+                        Some(id) => window::screenshot(id),
+                        None => window::latest().and_then(window::screenshot),
+                    })
                     .map(move |shot| Message::Shot(path.clone(), shot))
             }
             script::Step::ExplorerMenu(path) => {
@@ -1200,8 +1232,16 @@ impl App {
 
     fn apply(&mut self, fx: Vec<Effect>) -> Task<Message> {
         let mut tasks = Vec::new();
+        let window_before = self.model.get_mut().window;
         for e in fx {
             match e {
+                Effect::OpenWindow(w) => tasks.push(self.open_window(w)),
+                Effect::CloseWindow(w) => {
+                    if let Some(id) = self.window_id(w) {
+                        self.windows.remove(&id);
+                        tasks.push(window::close(id));
+                    }
+                }
                 Effect::Spawn { pane, role, cwd } => {
                     let spec = self.spawn_spec(pane, role, cwd);
                     match self.mux.get_mut().spawn(&spec) {
@@ -1251,7 +1291,33 @@ impl App {
                 Effect::Quit => tasks.push(self.quit()),
             }
         }
+        // La ventana activa cambió (p. ej. «ya está abierta en otra pestaña»): al frente.
+        let w = self.model.get_mut().window;
+        if w != window_before {
+            if let Some(id) = self.window_id(w) {
+                tasks.push(window::gain_focus(id));
+            }
+        }
         Task::batch(tasks)
+    }
+
+    /// Abre la ventana del sistema de una ventana del modelo, un poco desplazada de la anterior.
+    fn open_window(&mut self, w: WinId) -> Task<Message> {
+        let mut settings = window_settings();
+        if !self.windows.is_empty() {
+            let n = self.windows.len() as f32;
+            settings.position = match settings.position {
+                window::Position::Specific(p) => window::Position::Specific(Point::new(p.x + 30.0 * n, p.y + 30.0 * n)),
+                _ => window::Position::Default,
+            };
+        }
+        let (id, open) = window::open(settings);
+        self.windows.insert(id, w);
+        open.map(|_| Message::WindowOpened)
+    }
+
+    fn window_id(&self, w: WinId) -> Option<window::Id> {
+        self.windows.iter().find(|(_, x)| **x == w).map(|(id, _)| *id)
     }
 
     fn focused_view(&mut self) -> Option<(PaneId, &mut View)> {
@@ -1862,7 +1928,26 @@ impl App {
         }
     }
 
-    fn view(&self) -> Element<'_, Message> {
+    /// Cada ventana muestra su pestaña activa. Para no pasar la ventana por todas las vistas,
+    /// mientras se construye la de otra ventana se cambia un momento la pestaña activa.
+    fn view(&self, id: window::Id) -> Element<'_, Message> {
+        let Some(&w) = self.windows.get(&id) else { return container(text("")).into() };
+        let (current, saved, own) = {
+            let m = self.model.borrow();
+            (m.window == w, m.active, m.active_of(w))
+        };
+        let Some(own) = own else { return container(text("")).into() };
+        if !current {
+            self.model.borrow_mut().active = own;
+        }
+        let el = self.view_window(current);
+        if !current {
+            self.model.borrow_mut().active = saved;
+        }
+        el
+    }
+
+    fn view_window(&self, current: bool) -> Element<'_, Message> {
         let ui = self.theme.ui;
         let layout = self.model.borrow().tab().map(|t| t.layout());
         let body: Element<'_, Message> = match layout {
@@ -1871,6 +1956,9 @@ impl App {
         };
         let main = column![self.view_tabs(), container(body).width(Length::Fill).height(Length::Fill).style(move |_| container::Style { background: Some(ui.border.into()), ..Default::default() }), self.view_status()];
         let mut layers: Vec<Element<'_, Message>> = vec![main.into()];
+        if !current {
+            return Router::new(self, stack(layers).width(Length::Fill).height(Length::Fill)).into();
+        }
         if let Some(p) = &self.palette {
             layers.push(self.view_palette(p));
         }
@@ -2081,7 +2169,9 @@ impl App {
         let ui = self.theme.ui;
         let m = self.model.borrow();
         let mut tabs = row![].spacing(1).align_y(Alignment::Center);
-        for (i, t) in m.tabs.iter().enumerate() {
+        let window = m.tabs.get(m.active).map_or(m.window, |t| t.window);
+        for i in m.tabs_of(window) {
+            let t = &m.tabs[i];
             let active = i == m.active;
             let icon = if t.ide().is_some() { "▣ " } else { "❯ " };
             let label = row![

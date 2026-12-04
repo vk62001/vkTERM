@@ -24,18 +24,21 @@ impl App {
     pub(crate) fn session(&self) -> Session {
         let m = self.model.borrow();
         let cwd = |p: PaneId| self.with_term(p, |t| t.cwd()).flatten();
+        // Las ventanas, numeradas por orden de aparición.
+        let order = m.windows();
+        let win = |w: u32| order.iter().position(|x| *x == w).unwrap_or(0) as u32;
         let tabs = m
             .tabs
             .iter()
             .map(|t| match &t.mode {
                 Mode::Terminal(l) => {
                     let pending = self.pending_ide.iter().find(|p| l.contains(p.pane));
-                    SavedTab { layout: l.shape(&cwd), focus: index(l, t.focus), folder: pending.map(|p| p.folder.clone()), zone: pending.map_or(0, |p| p.zone) }
+                    SavedTab { layout: l.shape(&cwd), focus: index(l, t.focus), folder: pending.map(|p| p.folder.clone()), zone: pending.map_or(0, |p| p.zone), window: win(t.window) }
                 }
                 Mode::Ide(ide) => {
                     let zones = [ide.explorer, ide.editor, ide.shell, ide.claude, ide.codex];
                     let zone = zones.iter().position(|z| *z == t.focus).map_or(1, |i| i as u8 + 1);
-                    SavedTab { layout: ide.saved.shape(&cwd), focus: index(&ide.saved, ide.saved_focus), folder: Some(ide.folder.clone()), zone }
+                    SavedTab { layout: ide.saved.shape(&cwd), focus: index(&ide.saved, ide.saved_focus), folder: Some(ide.folder.clone()), zone, window: win(t.window) }
                 }
             })
             .collect();
@@ -61,6 +64,11 @@ impl App {
         }
         let mut tasks = Vec::new();
         for t in &s.tabs {
+            // Cada pestaña en su ventana (la 0 ya está abierta).
+            if t.window != 0 && self.window_id(t.window).is_none() {
+                tasks.push(self.open_window(t.window));
+            }
+            self.model.get_mut().use_window(t.window);
             let fx = self.model.get_mut().reopen_tab(&existing(&t.layout), t.focus);
             tasks.push(self.apply(fx));
             let (Some(folder), Some(pane)) = (&t.folder, self.model.get_mut().focus()) else { continue };
@@ -71,7 +79,7 @@ impl App {
             }
         }
         let m = self.model.get_mut();
-        m.active = s.active.min(m.tabs.len() - 1);
+        m.set_active(s.active.min(m.tabs.len() - 1));
         let fx = m.focus().map(|p| m.focus_pane(p)).unwrap_or_default();
         tasks.push(self.apply(fx));
         if let Some(p) = self.pending_ide.first() {
@@ -120,7 +128,7 @@ impl App {
             }
         }
         let m = self.model.get_mut();
-        m.active = active.min(m.tabs.len().saturating_sub(1));
+        m.set_active(active.min(m.tabs.len().saturating_sub(1)));
         if let Some(f) = focus {
             let fx = m.focus_pane(f);
             tasks.push(self.apply(fx));

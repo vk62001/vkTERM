@@ -78,6 +78,7 @@ pub fn command(name: &str) -> Option<Command> {
         "scroll-up" => Command::ScrollPageUp,
         "scroll-bottom" => Command::ScrollBottom,
         "start" => Command::StartProgram,
+        "new-window" => Command::NewWindow,
         "scm" => Command::GitChanges,
         "explorer" => Command::ShowExplorer,
         "git-commit" => Command::GitCommit,

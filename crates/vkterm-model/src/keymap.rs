@@ -94,6 +94,7 @@ impl Keymap {
         let mut b = Vec::new();
         let mut add = |first: Chord, command: Command, when: When| b.push(Binding { first, second: None, command, when });
         add(ch(m, 't'), Command::NewTab, When::Always);
+        add(ch(m | Mods::SHIFT, 'n'), Command::NewWindow, When::Always);
         add(ch(m, 'w'), Command::Close, When::Always);
         add(ch(m | Mods::SHIFT, 'w'), Command::CloseTab, When::Always);
         add(ch(m, 'd'), Command::SplitRight, When::Terminal);

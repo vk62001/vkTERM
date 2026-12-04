@@ -90,6 +90,9 @@ pub struct SavedTab {
     /// La zona del IDE con el foco (1–5).
     #[serde(default)]
     pub zone: u8,
+    /// La ventana (en el orden en que aparecen; 0 la primera).
+    #[serde(default)]
+    pub window: u32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -213,7 +216,7 @@ mod tests {
         use vkterm_model::{Axis, Shape};
         let mut st = State::default();
         let layout = Shape::Split { axis: Axis::Row, ratio: 0.4, a: Box::new(Shape::Pane { cwd: Some("/a".into()) }), b: Box::new(Shape::Pane { cwd: None }) };
-        st.session = Session { tabs: vec![SavedTab { layout, focus: 1, folder: Some("/p".into()), zone: 2 }], active: 0 };
+        st.session = Session { tabs: vec![SavedTab { layout, focus: 1, folder: Some("/p".into()), zone: 2, window: 0 }], active: 0 };
         let t = serde_json::to_string(&st).unwrap();
         assert_eq!(serde_json::from_str::<State>(&t).unwrap(), st);
         // Un estado de antes, sin sesión, sigue leyéndose.
