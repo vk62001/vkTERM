@@ -4,11 +4,29 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use iced::widget::text_editor::{Action, Content, Edit};
+use iced::widget::text_editor::{Action, Content, Cursor, Edit, Position};
 
 /// Tamaño máximo que se abre (los archivos grandes se abren mejor en un terminal).
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
 const UNDO_LIMIT: usize = 200;
+
+/// Coloca el cursor. `move_to` de iced deja la selección anterior si no se le da otra: sin
+/// ancla, la selección queda vacía (en el propio cursor).
+/// La posición se ajusta al texto: fuera de él, cosmic-text se cae al recolocar.
+pub fn place(content: &mut Content, cursor: Cursor) {
+    let fit = |p: Position| {
+        let line = p.line.min(content.line_count().saturating_sub(1));
+        let text = content.line(line).map(|l| l.text.into_owned()).unwrap_or_default();
+        let mut column = p.column.min(text.len());
+        while !text.is_char_boundary(column) {
+            column -= 1;
+        }
+        Position { line, column }
+    };
+    let position = fit(cursor.position);
+    let selection = Some(cursor.selection.map_or(position, fit));
+    content.move_to(Cursor { position, selection });
+}
 
 pub struct Doc {
     pub path: PathBuf,
@@ -114,7 +132,7 @@ impl Editor {
     fn restore(d: &mut Doc, text: String) {
         let cursor = d.content.cursor();
         d.content = Content::with_text(&text);
-        d.content.move_to(cursor);
+        place(&mut d.content, cursor);
         d.rev += 1;
         d.dirty = d.content.text() != d.saved;
         d.last_edit = None;
@@ -136,6 +154,174 @@ impl Editor {
                 Self::restore(d, next);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ ediciones de líneas
+    // (⌘/ ⌘L ⌘⇧K ⌥↑ ⌥↓ ⌥⇧↑ ⌥⇧↓ ⌘] ⌘[ como en VS Code). Rehacen el texto entero: se
+    // deshacen de una vez con ⌘Z.
+
+    /// Las líneas del archivo activo, las de la selección (o la del cursor) y el cursor.
+    fn lines_and_span(&self) -> Option<(Vec<String>, usize, usize, Cursor)> {
+        let d = self.doc()?;
+        let c = d.content.cursor();
+        let lines: Vec<String> = d.content.lines().map(|l| l.text.into_owned()).collect();
+        let a = c.position.line;
+        let mut b = c.selection.map_or(a, |s| s.line);
+        let (mut lo, hi) = (a.min(b), a.max(b));
+        // Una selección que acaba al principio de una línea no la incluye.
+        let end = if a > b { c.position } else { c.selection.unwrap_or(c.position) };
+        if hi > lo && end.column == 0 && end.line == hi {
+            b = hi - 1;
+        } else {
+            b = hi;
+        }
+        lo = lo.min(b);
+        Some((lines, lo, b, c))
+    }
+
+    fn replace_lines(&mut self, lines: Vec<String>, cursor: Cursor) {
+        let Some(d) = self.docs.get_mut(self.active) else { return };
+        d.undo.push(d.content.text());
+        if d.undo.len() > UNDO_LIMIT {
+            d.undo.remove(0);
+        }
+        d.redo.clear();
+        d.content = Content::with_text(&lines.join("\n"));
+        place(&mut d.content, cursor);
+        d.rev += 1;
+        d.dirty = d.content.text() != d.saved;
+        d.last_edit = None;
+    }
+
+    /// Cursor que abarca las líneas `lo..=hi` enteras.
+    fn whole_lines(lines: &[String], lo: usize, hi: usize) -> Cursor {
+        let end = lines.get(hi).map_or(0, String::len);
+        Cursor { position: Position { line: hi, column: end }, selection: Some(Position { line: lo, column: 0 }) }
+    }
+
+    /// El comentario de línea del lenguaje.
+    pub fn comment_prefix(syntax: &str) -> &'static str {
+        match syntax {
+            "py" | "pyi" | "sh" | "bash" | "zsh" | "rb" | "toml" | "yaml" | "yml" | "make" | "dockerfile" | "r" | "pl" | "conf" | "ini" | "nix" | "ex" | "exs" | "fish" => "#",
+            "lua" | "sql" | "hs" | "elm" => "--",
+            "lisp" | "el" | "clj" | "scm" => ";",
+            "tex" | "erl" => "%",
+            "vim" => "\"",
+            _ => "//",
+        }
+    }
+
+    /// ⌘/: comenta o descomenta las líneas.
+    pub fn toggle_comment(&mut self) {
+        let Some(d) = self.doc() else { return };
+        let prefix = Self::comment_prefix(&d.syntax());
+        let Some((mut lines, lo, hi, c)) = self.lines_and_span() else { return };
+        let span = lo..=hi.min(lines.len().saturating_sub(1));
+        let filled: Vec<usize> = span.clone().filter(|&i| !lines[i].trim().is_empty()).collect();
+        if filled.is_empty() {
+            return;
+        }
+        let commented = filled.iter().all(|&i| lines[i].trim_start().starts_with(prefix));
+        let indent = filled.iter().map(|&i| lines[i].len() - lines[i].trim_start().len()).min().unwrap_or(0);
+        for &i in &filled {
+            let l = &lines[i];
+            lines[i] = if commented {
+                let at = l.find(prefix).unwrap_or(0);
+                let rest = &l[at + prefix.len()..];
+                format!("{}{}", &l[..at], rest.strip_prefix(' ').unwrap_or(rest))
+            } else {
+                format!("{}{prefix} {}", &l[..indent], &l[indent..])
+            };
+        }
+        let fix = |p: Position| Position { line: p.line, column: p.column.min(lines.get(p.line).map_or(0, String::len)) };
+        let cursor = Cursor { position: fix(c.position), selection: c.selection.map(fix) };
+        self.replace_lines(lines, cursor);
+    }
+
+    /// ⌘] / ⌘[: sangría de las líneas (cuatro espacios, o tabuladores si el archivo los usa).
+    pub fn indent(&mut self, more: bool) {
+        let Some((mut lines, lo, hi, c)) = self.lines_and_span() else { return };
+        let unit = if lines.iter().any(|l| l.starts_with('\t')) { "\t" } else { "    " };
+        for l in lines.iter_mut().take(hi + 1).skip(lo) {
+            if more {
+                if !l.is_empty() {
+                    l.insert_str(0, unit);
+                }
+            } else if let Some(rest) = l.strip_prefix('\t') {
+                *l = rest.to_string();
+            } else {
+                let n = l.len() - l.trim_start_matches(' ').len();
+                l.drain(..n.min(4));
+            }
+        }
+        let _ = c;
+        let cursor = Self::whole_lines(&lines, lo, hi);
+        self.replace_lines(lines, cursor);
+    }
+
+    /// ⌘⇧K: borra las líneas.
+    pub fn delete_lines(&mut self) {
+        let Some((mut lines, lo, hi, _)) = self.lines_and_span() else { return };
+        let hi = hi.min(lines.len().saturating_sub(1));
+        lines.drain(lo..=hi);
+        if lines.is_empty() {
+            lines.push(String::new());
+        }
+        let line = lo.min(lines.len() - 1);
+        self.replace_lines(lines, Cursor { position: Position { line, column: 0 }, selection: None });
+    }
+
+    /// ⌥↑ / ⌥↓: mueve las líneas.
+    pub fn move_lines(&mut self, up: bool) {
+        let Some((mut lines, lo, hi, c)) = self.lines_and_span() else { return };
+        if (up && lo == 0) || (!up && hi + 1 >= lines.len()) {
+            return;
+        }
+        let shift = |p: Position| Position { line: if up { p.line - 1 } else { p.line + 1 }, column: p.column };
+        if up {
+            let l = lines.remove(lo - 1);
+            lines.insert(hi, l);
+        } else {
+            let l = lines.remove(hi + 1);
+            lines.insert(lo, l);
+        }
+        let cursor = Cursor { position: shift(c.position), selection: c.selection.map(shift) };
+        self.replace_lines(lines, cursor);
+    }
+
+    /// ⌥⇧↑ / ⌥⇧↓: duplica las líneas; el cursor va a la copia.
+    pub fn duplicate_lines(&mut self, down: bool) {
+        let Some((mut lines, lo, hi, c)) = self.lines_and_span() else { return };
+        let copy: Vec<String> = lines[lo..=hi].to_vec();
+        let n = copy.len();
+        for (k, l) in copy.into_iter().enumerate() {
+            lines.insert(hi + 1 + k, l);
+        }
+        let shift = |p: Position| Position { line: if down { p.line + n } else { p.line }, column: p.column };
+        let cursor = Cursor { position: shift(c.position), selection: c.selection.map(shift) };
+        self.replace_lines(lines, cursor);
+    }
+
+    /// ⌘L: selecciona la línea; otra vez, la siguiente también.
+    pub fn select_line(&mut self) {
+        let Some(d) = self.docs.get_mut(self.active) else { return };
+        let c = d.content.cursor();
+        let count = d.content.line_count();
+        let (lo, hi) = match c.selection {
+            // Ya hay líneas enteras seleccionadas: una más.
+            Some(s) if s.column == 0 && s.line < c.position.line && c.position.column == 0 => (s.line, c.position.line),
+            _ => (c.position.line.min(c.selection.map_or(usize::MAX, |s| s.line)), c.position.line.max(c.selection.map_or(0, |s| s.line))),
+        };
+        let hi = hi + 1;
+        let position = if hi < count { Position { line: hi, column: 0 } } else { Position { line: count - 1, column: d.content.line(count - 1).map_or(0, |l| l.text.len()) } };
+        place(&mut d.content, Cursor { position, selection: Some(Position { line: lo, column: 0 }) });
+    }
+
+    /// La línea del cursor con su salto (⌘C y ⌘X sin selección, como VS Code).
+    pub fn current_line(&self) -> Option<String> {
+        let d = self.doc()?;
+        let l = d.content.cursor().position.line;
+        d.content.line(l).map(|t| format!("{}\n", t.text))
     }
 
     /// Guarda el archivo activo (temporal + `rename`).
@@ -164,6 +350,68 @@ impl Editor {
 mod tests {
     use super::*;
     use iced::widget::text_editor::Motion;
+
+    fn editor_con(text: &str, name: &str) -> (Editor, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("vkterm2-lineas-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join(name);
+        std::fs::write(&p, text).unwrap();
+        let mut e = Editor::new();
+        e.open(&p).unwrap();
+        (e, dir)
+    }
+
+    fn text(e: &Editor) -> String {
+        e.doc().unwrap().content.text()
+    }
+
+    fn at(e: &mut Editor, line: usize, column: usize, sel: Option<(usize, usize)>) {
+        let d = e.docs.get_mut(e.active).unwrap();
+        place(&mut d.content, Cursor { position: Position { line, column }, selection: sel.map(|(l, c)| Position { line: l, column: c }) });
+    }
+
+    #[test]
+    fn comentar_sangrar_mover_duplicar_y_borrar_lineas() {
+        let (mut e, dir) = editor_con("fn a() {\n    uno();\n    dos();\n}\n", "x.rs");
+        at(&mut e, 1, 2, Some((2, 3)));
+        e.toggle_comment();
+        assert_eq!(text(&e), "fn a() {\n    // uno();\n    // dos();\n}\n");
+        e.toggle_comment();
+        assert_eq!(text(&e), "fn a() {\n    uno();\n    dos();\n}\n");
+        e.undo();
+        assert_eq!(text(&e), "fn a() {\n    // uno();\n    // dos();\n}\n", "se deshace de una vez");
+        e.redo();
+        at(&mut e, 2, 0, None);
+        e.move_lines(true);
+        assert_eq!(text(&e), "fn a() {\n    dos();\n    uno();\n}\n");
+        assert_eq!(e.doc().unwrap().content.cursor().position.line, 1);
+        e.duplicate_lines(true);
+        assert_eq!(text(&e), "fn a() {\n    dos();\n    dos();\n    uno();\n}\n");
+        assert_eq!(e.doc().unwrap().content.cursor().position.line, 2);
+        e.delete_lines();
+        assert_eq!(text(&e), "fn a() {\n    dos();\n    uno();\n}\n");
+        at(&mut e, 1, 0, None);
+        e.indent(false);
+        assert_eq!(text(&e), "fn a() {\ndos();\n    uno();\n}\n");
+        e.indent(true);
+        assert_eq!(text(&e), "fn a() {\n    dos();\n    uno();\n}\n");
+        at(&mut e, 0, 3, None);
+        e.select_line();
+        e.select_line();
+        assert_eq!(e.doc().unwrap().content.selection().as_deref(), Some("fn a() {\n    dos();\n"));
+        assert_eq!(e.current_line().as_deref(), Some("    uno();\n"));
+        assert!(e.doc().unwrap().dirty);
+        // Una línea o columna que no existe se queda al final (antes, cosmic-text se caía).
+        at(&mut e, 99, 99, None);
+        assert_eq!(e.doc().unwrap().content.cursor().position, Position { line: 4, column: 0 });
+        at(&mut e, 1, 99, None);
+        assert_eq!(e.doc().unwrap().content.cursor().position, Position { line: 1, column: 10 });
+        let _ = std::fs::remove_dir_all(dir);
+        let (mut p, dir) = editor_con("x = 1\n", "a.py");
+        p.toggle_comment();
+        assert_eq!(text(&p), "# x = 1\n");
+        let _ = std::fs::remove_dir_all(dir);
+    }
 
     #[test]
     fn abrir_editar_deshacer_y_guardar() {

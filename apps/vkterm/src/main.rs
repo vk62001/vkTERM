@@ -660,6 +660,21 @@ impl App {
         if let Some(r) = focus.and_then(|p| self.scm_route(p, &ev)) {
             return r;
         }
+        // Atajos que solo valen en el editor (⌘] y ⌘↑ son otra cosa fuera de él).
+        if press && matches!(focus.and_then(|p| self.views.get(&p)), Some(View::Editor(_))) && !self.model.borrow().pending_sequence() {
+            if let Some(cmd) = editor_shortcut(&ev) {
+                return Routed::Capture(vec![Message::Run(cmd)]);
+            }
+            // ⌘X sin selección corta la línea; con selección, lo hace el editor.
+            let x = ev.mods.minus(Mods::LOCKS) == Mods::SUPER && ev.unshifted.or(ev.code.base_layout_char()) == Some('x');
+            let empty = match focus.and_then(|p| self.views.get(&p)) {
+                Some(View::Editor(ed)) => ed.doc().and_then(|d| d.content.selection()).is_none_or(|s| s.is_empty()),
+                _ => false,
+            };
+            if x && empty {
+                return Routed::Capture(vec![Message::Run(Command::EditorCutLine)]);
+            }
+        }
         if let Some((p, _)) = &self.pending_paste {
             if Some(*p) == focus {
                 return Routed::Capture(match ev.code {
@@ -1431,7 +1446,8 @@ impl App {
             Command::Copy => {
                 let focus = self.focused_pane();
                 let text = match focus.and_then(|p| self.views.get(&p)) {
-                    Some(View::Editor(ed)) => ed.doc().and_then(|d| d.content.selection()),
+                    // Sin selección, la línea (como VS Code).
+                    Some(View::Editor(ed)) => ed.doc().and_then(|d| d.content.selection()).filter(|s| !s.is_empty()).or_else(|| ed.current_line()),
                     Some(View::Terminal(_)) => {
                         let p = focus.unwrap();
                         let sel = self.selection(p);
@@ -1589,6 +1605,52 @@ impl App {
                     self.note("No hay servidor de lenguaje para este archivo");
                 }
                 Task::none()
+            }
+            Command::EditorGotoLine => {
+                if self.ide_editor_pane().and_then(|p| match self.views.get(&p) {
+                    Some(View::Editor(ed)) => ed.doc().map(|d| d.path.clone()),
+                    _ => None,
+                }).is_none() {
+                    return Task::none();
+                }
+                self.goto_line_prompt()
+            }
+            Command::EditorToggleComment
+            | Command::EditorIndent
+            | Command::EditorOutdent
+            | Command::EditorSelectLine
+            | Command::EditorDeleteLine
+            | Command::EditorCutLine
+            | Command::EditorMoveLineUp
+            | Command::EditorMoveLineDown
+            | Command::EditorCopyLineUp
+            | Command::EditorCopyLineDown
+            | Command::EditorDocStart
+            | Command::EditorDocEnd => {
+                let Some(p) = self.ide_editor_pane() else { return Task::none() };
+                let Some(View::Editor(ed)) = self.views.get_mut(&p) else { return Task::none() };
+                let mut task = Task::none();
+                match cmd {
+                    Command::EditorToggleComment => ed.toggle_comment(),
+                    Command::EditorIndent => ed.indent(true),
+                    Command::EditorOutdent => ed.indent(false),
+                    Command::EditorSelectLine => ed.select_line(),
+                    Command::EditorDeleteLine => ed.delete_lines(),
+                    Command::EditorCutLine => {
+                        if let Some(l) = ed.current_line() {
+                            task = iced::clipboard::write(l);
+                        }
+                        ed.delete_lines();
+                    }
+                    Command::EditorMoveLineUp => ed.move_lines(true),
+                    Command::EditorMoveLineDown => ed.move_lines(false),
+                    Command::EditorCopyLineUp => ed.duplicate_lines(false),
+                    Command::EditorCopyLineDown => ed.duplicate_lines(true),
+                    Command::EditorDocStart => ed.perform(text_editor::Action::Move(text_editor::Motion::DocumentStart)),
+                    _ => ed.perform(text_editor::Action::Move(text_editor::Motion::DocumentEnd)),
+                }
+                let fx = self.model.get_mut().focus_pane(p);
+                Task::batch([task, self.apply(fx)])
             }
             Command::NextProblem | Command::PrevProblem => {
                 self.goto_problem(cmd == Command::NextProblem);
@@ -1928,7 +1990,7 @@ impl App {
         let start = Position { line, column: col(line, col16) };
         let selection = until.filter(|&(l, c)| (l, c) != (line, col16)).map(|(l, c)| Position { line: l, column: col(l, c) });
         // La selección va del ancla (`selection`) al cursor: el cursor queda al principio.
-        d.content.move_to(Cursor { position: start, selection });
+        editor::place(&mut d.content, Cursor { position: start, selection });
     }
 
     /// F8 / ⇧F8: el siguiente o anterior problema del archivo, con su mensaje.
@@ -2476,6 +2538,16 @@ fn all_commands() -> Vec<Command> {
         Command::ShowExplorer,
         Command::GoToDefinition,
         Command::ShowHover,
+        Command::EditorGotoLine,
+        Command::EditorToggleComment,
+        Command::EditorSelectLine,
+        Command::EditorDeleteLine,
+        Command::EditorMoveLineUp,
+        Command::EditorMoveLineDown,
+        Command::EditorCopyLineUp,
+        Command::EditorCopyLineDown,
+        Command::EditorIndent,
+        Command::EditorOutdent,
         Command::NextProblem,
         Command::PrevProblem,
         Command::NewFile,
@@ -2500,4 +2572,28 @@ fn all_commands() -> Vec<Command> {
         Command::Quit,
     ]);
     v
+}
+
+/// Los atajos de edición de líneas, con el foco en el editor.
+fn editor_shortcut(ev: &KeyEvent) -> Option<Command> {
+    let mods = ev.mods.minus(Mods::LOCKS);
+    let ch = ev.unshifted.or(ev.code.base_layout_char()).and_then(|c| c.to_lowercase().next());
+    let (cmd, alt, shift, ctrl) = (Mods::SUPER, Mods::ALT, Mods::SHIFT, Mods::CTRL);
+    Some(match (mods, ev.code, ch) {
+        (m, Code::ArrowUp, _) if m == alt => Command::EditorMoveLineUp,
+        (m, Code::ArrowDown, _) if m == alt => Command::EditorMoveLineDown,
+        (m, Code::ArrowUp, _) if m == alt | shift => Command::EditorCopyLineUp,
+        (m, Code::ArrowDown, _) if m == alt | shift => Command::EditorCopyLineDown,
+        (m, Code::ArrowUp, _) if m == cmd => Command::EditorDocStart,
+        (m, Code::ArrowDown, _) if m == cmd => Command::EditorDocEnd,
+        // ⌘/ (en el teclado español, ⌘⇧7).
+        (m, _, Some('/')) if m == cmd => Command::EditorToggleComment,
+        (m, _, Some('7')) if m == cmd | shift => Command::EditorToggleComment,
+        (m, _, Some('l')) if m == cmd => Command::EditorSelectLine,
+        (m, _, Some('k')) if m == cmd | shift => Command::EditorDeleteLine,
+        (m, _, Some(']')) if m == cmd => Command::EditorIndent,
+        (m, _, Some('[')) if m == cmd => Command::EditorOutdent,
+        (m, _, Some('g')) if m == ctrl => Command::EditorGotoLine,
+        _ => return None,
+    })
 }

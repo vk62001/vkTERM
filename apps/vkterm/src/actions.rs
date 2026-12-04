@@ -38,6 +38,8 @@ pub enum PromptAction {
     NewFile(PathBuf),
     NewFolder(PathBuf),
     Rename(PathBuf),
+    /// ⌃G: ir a esa línea del archivo.
+    GotoLine(PathBuf),
 }
 
 pub struct Prompt {
@@ -126,8 +128,29 @@ impl App {
         }
     }
 
+    /// ⌃G «Editor: ir a la línea…».
+    pub(crate) fn goto_line_prompt(&mut self) -> Task<Message> {
+        let p = self.ide_editor_pane();
+        let Some((path, line, total)) = p.and_then(|p| match self.views.get(&p) {
+            Some(View::Editor(ed)) => ed.doc().map(|d| (d.path.clone(), d.content.cursor().position.line + 1, d.content.line_count())),
+            _ => None,
+        }) else {
+            return Task::none();
+        };
+        self.prompt(&format!("Ir a la línea (1–{total})"), line.to_string(), PromptAction::GotoLine(path))
+    }
+
     pub(crate) fn prompt_submit(&mut self) -> Task<Message> {
         let Some(p) = self.prompt.take() else { return Task::none() };
+        if let PromptAction::GotoLine(path) = &p.action {
+            return match p.value.trim().parse::<usize>() {
+                Ok(n) if n > 0 => self.open_file_at(path, n),
+                _ => {
+                    self.note("Escribe un número de línea");
+                    self.refocus()
+                }
+            };
+        }
         let Some(root) = self.ide_folder() else { return Task::none() };
         let result = if let Some(t) = &p.confirm_trash {
             files::trash(&root, t).map(|_| format!("Movido a la Papelera: {}", t.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
@@ -139,6 +162,7 @@ impl App {
                 }),
                 PromptAction::NewFolder(d) => files::create_dir(&root, d, &p.value).map(|f| format!("Creada {}", f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())),
                 PromptAction::Rename(path) => files::rename(&root, path, &p.value).map(|f| format!("Renombrado a {}", f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())),
+                PromptAction::GotoLine(_) => Ok(String::new()),
             }
         };
         match result {
@@ -204,7 +228,7 @@ impl App {
             if let Some(View::Editor(ed)) = self.views.get_mut(&p) {
                 if let Some(d) = ed.docs.get_mut(ed.active).filter(|d| d.path == path) {
                     use iced::widget::text_editor::{Cursor, Position};
-                    d.content.move_to(Cursor { position: Position { line: line.saturating_sub(1), column: 0 }, selection: None });
+                    crate::editor::place(&mut d.content, Cursor { position: Position { line: line.saturating_sub(1), column: 0 }, selection: None });
                 }
             }
         }
