@@ -177,8 +177,8 @@ Cuarta tanda (4-12-2026, guion y capturas): lo que antes quedaba distinto de la 
    chino…). Uso diario hasta que sustituya a la 0.6.
 2. **Diferencia con la 0.6 que se queda así:** ⌘⇧P en el prompt abre la paleta en vez de
    convertir la pestaña en IDE (para eso, ⌘B ⌘J ⌘P).
-3. **Al final:** fusionar `vkterm2` en `main` (cuando el usuario lo diga) y limpieza
-   (quitar vkTERM 0.6, «vkTERM Test» e iTerm si el usuario quiere).
+3. **Hecho (5-12-2026):** `vkterm2` pasado a `main` (avance directo, sin mezclas). Queda,
+   si el usuario quiere, la limpieza: quitar vkTERM 0.6, «vkTERM Test» e iTerm.
 
 Comparar con la 0.6 en `main` (`docs/`, `CHANGELOG.md`) para no olvidar nada que el usuario
 ya usaba.
